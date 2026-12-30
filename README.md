@@ -27,6 +27,7 @@ Dazu kommen:
 
 - **Lektionen** zwischen den Songs: Song-Englisch (gonna, wanna, 'cause, -in'), Verschleifungen (gotcha, wanchu), Song-Grammatik (ain't, doppelte Verneinung) und Bachata-Spanisch.
 - **Wiederholen** wie Anki: Spaced Repetition (SM-2), Bewertung mit Nochmal/Schwer/Gut/Einfach, Eselsbrücken-Feld, optional Rückrichtung.
+- **Fehler werden zu Karten**: Am Ende einer Übung bietet die App gefehlte Wörter als Karten an. Gibt es die Karte schon, ist sie sofort wieder fällig.
 - **Songausschnitt auf Karten**: Sind Audio und Zeitstempel da, hörst du beim Wiederholen die Originalzeile statt der Computerstimme.
 - **Verständlichkeit**: Pro Song siehst du, wie viel Prozent der Wörter du schon kennst. *Musik → Verständlichste zuerst* sortiert danach.
 - **Tipps**: 12 Methoden von Polyglotten und Sprachforschern, jeweils verknüpft mit der passenden Funktion.
@@ -97,7 +98,7 @@ In `data/lessons.js` eine Lektion anlegen (Übungstypen siehe Kommentar oben in 
 - **Neue Sprache:** in `LANGS` (`data/songs.js`) ergänzen, dann Songs mit `lang: 'xx'` anlegen
 
 ### Neuer Übungstyp
-In `js/exercises/types.js` eine Funktion `meinTyp(item, ctx)` schreiben, die `{ el, check() }` zurückgibt, und sie in `TYPES` registrieren. Der Runner übernimmt Fortschritt, Feedback, XP und Wiederholung falscher Antworten.
+In `js/exercises/types.js` eine Funktion `meinTyp(item, ctx)` schreiben, die `{ el, check() }` zurückgibt, und sie in `TYPES` registrieren. Der Runner übernimmt Fortschritt, Feedback, XP und Wiederholung falscher Antworten. Damit Fehler zu Karten werden, braucht die Aufgabe ein Feld `learn` (siehe `js/core/misses.js`).
 
 ### Neue Seite
 View-Funktion in `js/views/` anlegen und in `js/main.js` mit `route('#/pfad/:param', view)` registrieren.
@@ -136,6 +137,7 @@ music/              (optional, lokal, wird nicht hochgeladen)
 
 **Speicherung:** Fortschritt und Karten liegen im `localStorage` des Browsers, Songtexte und Übersetzungen in IndexedDB (mehr Platz).
 Unter **Profil → Sicherung** kannst du alles als JSON exportieren und auf einem anderen Gerät importieren.
+Die App bittet den Browser um dauerhaften Speicher und erinnert auf der Startseite an eine Sicherung, wenn die letzte über 14 Tage alt ist und du seitdem gelernt hast.
 
 **Animationen** folgen festen Regeln: nur `transform`/`opacity`, Dauern 100/150/200/300 ms, ease-out beim Erscheinen, kein Bounce, keine Dauerschleifen (außer dem Equalizer während der Wiedergabe).
 Bei „Bewegung reduzieren“ gibt es nur kurze Überblendungen; Konfetti und 3D-Kartendrehen entfallen.

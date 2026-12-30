@@ -29,6 +29,9 @@ function distractorsTerm(correct, lang, n = 3) {
   return sample([...pool], n);
 }
 
+/** Vokabel, die bei einem Fehler zur Karte wird (siehe core/misses.js) */
+const learnVocab = (v) => ({ front: v.term, back: v.de });
+
 function mcItem(prompt, correct, wrong, extra = {}) {
   const options = shuffle([correct, ...wrong]);
   return { type: 'mc', prompt, options, answer: options.indexOf(correct), ...extra };
@@ -70,7 +73,7 @@ function clozeFromLine(line, lang, allWords, withOptions) {
   const before = g.toks.slice(0, g.chosen.idx).map((t) => t.text).join('');
   const after = g.toks.slice(g.chosen.idx + 1).map((t) => t.text).join('');
   const answer = g.chosen.text;
-  const item = { type: 'cloze', before, after, answer, lang, tr: line.mine || line.tr || '' };
+  const item = { type: 'cloze', before, after, answer, lang, tr: line.mine || line.tr || '', learn: { word: answer, example: line.text, exampleTr: line.mine || line.tr || '' } };
   if (withOptions) {
     const others = shuffle([...new Set(allWords.filter((w) => normWord(w) !== normWord(answer) && w.length >= 3 && !stopsFor(lang).has(normWord(w))))]);
     // ähnlich lange Wörter sind die besseren Ablenker
@@ -93,10 +96,10 @@ export function songPractice(song, lyr, { audio = false, duration = Infinity } =
 
   // 1) Wortschatz (nur wenn genug Wörter bekannt sind)
   if (vocab.length >= 4) {
-  sample(vocab, 2).forEach((v) => items.push(mcItem(`Was bedeutet „${v.term}“?`, v.de, distractorsDe(v.de, lang), { speak: v.term.replace(/^to /, ''), lang, kicker: 'Wortschatz' })));
+  sample(vocab, 2).forEach((v) => items.push(mcItem(`Was bedeutet „${v.term}“?`, v.de, distractorsDe(v.de, lang), { speak: v.term.replace(/^to /, ''), lang, kicker: 'Wortschatz', learn: learnVocab(v) })));
   const rv = sample(vocab, 1)[0];
-  items.push(mcItem(`Wie heißt „${rv.de}“ auf ${LANGS[lang]?.label || lang}?`, rv.term, distractorsTerm(rv.term, lang), { lang, kicker: 'Wortschatz' }));
-  items.push({ type: 'pairs', pairs: sample(vocab, Math.min(5, vocab.length)).map((v) => [v.term, v.de]) });
+  items.push(mcItem(`Wie heißt „${rv.de}“ auf ${LANGS[lang]?.label || lang}?`, rv.term, distractorsTerm(rv.term, lang), { lang, kicker: 'Wortschatz', learn: learnVocab(rv) }));
+  items.push({ type: 'pairs', lang, learn: {}, pairs: sample(vocab, Math.min(5, vocab.length)).map((v) => [v.term, v.de]) });
   }
 
   const warmCount = items.length; // so viele Aufwärm-Übungen gibt es wirklich (0 bei Songs ohne Wortfeld)
@@ -129,12 +132,12 @@ export function songPractice(song, lyr, { audio = false, duration = Infinity } =
       const l = take((x) => words(x.text).length <= 10 && (!audio || x.t != null));
       if (!l) continue;
       const span = audio && lyr.synced ? lineSpan(lyr, l.i, duration) : null;
-      items.push({ type: 'dictation', answer: l.text, lang, songId: span ? song.id : null, start: span?.start, end: span?.end });
+      items.push({ type: 'dictation', answer: l.text, lang, songId: span ? song.id : null, start: span?.start, end: span?.end, learn: { example: l.text, exampleTr: l.mine || l.tr || '' } });
     }
     const withTr = lines.filter((l) => (l.mine || l.tr) && !used.has(l.i));
     if (withTr.length) {
       const l = sample(withTr, 1)[0];
-      items.push({ type: 'backtranslate', de: l.mine || l.tr, answer: l.text, lang });
+      items.push({ type: 'backtranslate', de: l.mine || l.tr, answer: l.text, lang, learn: { example: l.text, exampleTr: l.mine || l.tr } });
     }
   }
 
@@ -142,8 +145,10 @@ export function songPractice(song, lyr, { audio = false, duration = Infinity } =
   if (vocab.length) {
     const lv = sample(vocab, 1)[0];
     const opts = shuffle([lv.term, ...distractorsTerm(lv.term, lang)]);
-    items.push({ type: 'listen', speak: lv.term.replace(/^to /, ''), options: opts, answer: opts.indexOf(lv.term), lang });
+    items.push({ type: 'listen', speak: lv.term.replace(/^to /, ''), options: opts, answer: opts.indexOf(lv.term), lang, learn: learnVocab(lv) });
   }
+
+  withSong(items, song.id);
 
   // Paare und Wortschatz zuerst (Aufwärmen), dann gemischt
   return [...items.slice(0, warmCount), ...shuffle(items.slice(warmCount))];
@@ -168,7 +173,13 @@ export function titleQuiz(song) {
   });
   const oe = ex.find((e) => words(e.en).length >= 3 && words(e.en).length <= 8);
   if (oe) items.push({ type: 'order', prompt: oe.de, answer: oe.en, extra: sample(distractorsTerm('', lang).flatMap((t) => words(t)), 2), lang });
-  sample(song.vocab, 2).forEach((v) => items.push(mcItem(`„${v.de}“`, v.term, distractorsTerm(v.term, lang), { lang, kicker: 'Welches Wort passt?' })));
+  sample(song.vocab, 2).forEach((v) => items.push(mcItem(`„${v.de}“`, v.term, distractorsTerm(v.term, lang), { lang, kicker: 'Welches Wort passt?', learn: learnVocab(v) })));
+  return withSong(items, song.id);
+}
+
+/** Song an den `learn`-Daten vermerken, damit neue Karten ihren Songausschnitt finden. */
+function withSong(items, songId) {
+  items.forEach((it) => { if (it.learn) it.learn.songId = songId; });
   return items;
 }
 
@@ -179,9 +190,9 @@ export function cardsQuiz(cards) {
     if (i % 3 === 2 && c.example) {
       const g = { text: c.example };
       const it = clozeFromLine(g, c.lang, words(c.example), false);
-      if (it) return it;
+      if (it) return withSong([it], c.songId)[0];
     }
-    return mcItem(`Was bedeutet „${c.front}“?`, c.back, distractorsDe(c.back, c.lang), { speak: c.front, lang: c.lang });
+    return mcItem(`Was bedeutet „${c.front}“?`, c.back, distractorsDe(c.back, c.lang), { speak: c.front, lang: c.lang, learn: { ...learnVocab(c.reverse ? { term: c.back, de: c.front } : { term: c.front, de: c.back }), songId: c.songId } });
   });
 }
 

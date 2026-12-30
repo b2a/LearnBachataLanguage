@@ -15,6 +15,7 @@ import { nextStop, songPct, lessonDone, unitPct, nextStage, STAGE_INFO } from '.
 import { getSource, libraryStatus } from '../core/library.js';
 import { cover, ring, bar } from '../ui/widgets.js';
 import { newSeenToday } from '../ui/shell.js';
+import { backupDue, downloadBackup, snoozeBackup } from '../core/backup.js';
 import { comprehension, byComprehension, pctLabel } from '../core/comprehension.js';
 
 export function homeView() {
@@ -48,6 +49,7 @@ export function homeView() {
           h('div', h('strong', due ? `${due} Karte${due === 1 ? '' : 'n'} fällig` : 'Keine Karten fällig'), h('p.muted', due ? 'Ein paar Minuten reichen.' : 'Sammle Wörter beim Mitlesen.')),
           icon('chevronRight', 18),
         ),
+        backupDue() ? backupTile() : null,
         h('div.tile.tile-tip',
           h('div.tile-icon', icon('bulb', 22)),
           h('div', h('strong', 'Tipp des Tages'), h('p', DAILY_TIPS[dayIndex])),
@@ -62,6 +64,23 @@ export function homeView() {
     ),
     easySongs(),
     ...(units.length ? units.map((u, ui) => unitSection(u, ui, next && { ...next, unitIndex: units.indexOf(next.unit) })) : [emptyLang()]),
+  );
+  return el;
+}
+
+/** Erinnerung an die Sicherung, verschwindet nach der Entscheidung. */
+function backupTile() {
+  const done = (fn) => () => { fn(); el.remove(); };
+  const el = h('div.tile.tile-backup',
+    h('div.tile-icon', icon('download', 22)),
+    h('div',
+      h('strong', state.backup.last ? 'Zeit für eine neue Sicherung' : 'Sichere deinen Fortschritt'),
+      h('p.muted', 'Deine Karten liegen nur in diesem Browser. Mit einer Datei gehen sie nicht verloren.'),
+      h('div.btn-row',
+        h('button.btn.btn-primary.btn-sm', { type: 'button', onClick: done(downloadBackup) }, 'Sicherung herunterladen'),
+        h('button.btn.btn-ghost.btn-sm', { type: 'button', onClick: done(snoozeBackup) }, 'Später erinnern'),
+      ),
+    ),
   );
   return el;
 }

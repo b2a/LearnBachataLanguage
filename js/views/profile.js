@@ -1,7 +1,7 @@
 /** Profil: Statistik, Abzeichen, Einstellungen, Sicherung. */
-import { h, clear, download, fill } from '../core/dom.js';
+import { h, clear, fill } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { state, update, exportAll, importAll, resetAll } from '../core/state.js';
+import { state, update, importAll, resetAll } from '../core/state.js';
 import { levelInfo, currentStreak, lastDays, todayXP } from '../core/gamify.js';
 import { ACHIEVEMENTS } from '../../data/achievements.js';
 import { SONGS } from '../../data/songs.js';
@@ -10,6 +10,7 @@ import { on } from '../core/events.js';
 import { pageHeader, bar, btn, langPicker } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
 import { applyTheme } from '../core/theme.js';
+import { downloadBackup, isPersisted } from '../core/backup.js';
 
 export function profileView(ctx) {
   const root = h('div.page.page-profile');
@@ -101,11 +102,20 @@ export function profileView(ctx) {
         toast(err.message || 'Die Datei ließ sich nicht lesen.', { kind: 'err' });
       }
     } });
+    const lastEl = h('span');
+    const showLast = () => (lastEl.textContent = state.backup.last ? `Letzte Sicherung: ${new Date(state.backup.last).toLocaleDateString('de-DE')}.` : 'Noch keine Sicherung heruntergeladen.');
+    showLast();
+    const persistEl = h('span');
+    isPersisted().then((ok) => {
+      if (ok === true) persistEl.textContent = ' Der Browser hat dauerhaften Speicher zugesagt.';
+      if (ok === false) persistEl.textContent = ' Der Browser hat keinen dauerhaften Speicher zugesagt. Sichere regelmäßig oder leg die App auf den Startbildschirm.';
+    });
     return h('section.card',
       h('h2.card-title', 'Sicherung'),
       h('p.muted', 'Alles wird nur in diesem Browser gespeichert. Mit einer Sicherung nimmst du Fortschritt, Karten und Songtexte auf ein anderes Gerät mit. Eine reine Songtext-Datei ergänzt nur fehlende Texte, dein Fortschritt bleibt.'),
+      h('p.small.muted', lastEl, persistEl),
       h('div.btn-row',
-        btn('Sicherung herunterladen', { ic: 'download', onClick: () => download(`bachatalingo-${new Date().toISOString().slice(0, 10)}.json`, exportAll(), 'application/json') }),
+        btn('Sicherung herunterladen', { ic: 'download', onClick: () => { downloadBackup(); showLast(); } }),
         btn('Sicherung laden', { ic: 'upload', kind: 'ghost', onClick: () => file.click() }),
         btn('Alles zurücksetzen', { ic: 'trash', kind: 'danger-ghost', onClick: async () => {
           const word = prompt('Das löscht Fortschritt, Karten und Songtexte. Tippe LÖSCHEN zum Bestätigen.');

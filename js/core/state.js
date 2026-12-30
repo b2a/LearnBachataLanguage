@@ -26,6 +26,7 @@ const DEFAULTS = () => ({
   progress: {}, // songId → { stages: { listen, title, read, practice, shadow }, listenNotes, mood }
   lessons: {}, // lessonId → { done, best }
   cards: {}, // cardId → Karte (siehe srs.js)
+  backup: { last: null, xp: 0, snoozed: null }, // letzte Sicherung (siehe backup.js)
   settings: {
     targetLang: 'es', // Lernsprache: 'es' | 'en' | 'pt' | 'ro'
     theme: 'auto', // 'auto' | 'dark' | 'light'

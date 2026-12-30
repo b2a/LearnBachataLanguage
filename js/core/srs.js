@@ -70,6 +70,17 @@ export function schedule(card, grade, now = Date.now()) {
   return graduate(c, now);
 }
 
+/**
+ * Karte vorziehen, weil das Wort in einer Übung gefehlt hat: sofort fällig.
+ * Als Abstand zählt nur die wirklich vergangene Zeit, sonst würde „Gut“ ihn zu stark verlängern.
+ * Neue Karten und Karten in Lernschritten sind ohnehin bald dran und bleiben unverändert.
+ */
+export function bringForward(card, now = Date.now()) {
+  if (card.state !== 'review' || card.due <= now) return card;
+  const left = Math.ceil((card.due - now) / DAY);
+  return { ...card, due: now, interval: Math.max(1, card.interval - left) };
+}
+
 function graduate(c, now) {
   c.state = 'review';
   c.step = 0;

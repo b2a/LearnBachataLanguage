@@ -2,7 +2,8 @@
  * Übungstypen. Jeder Typ: render(item, ctx) → { el, check(), focus?(), destroy?() }
  *   ctx.setReady(bool)   „Prüfen“-Button freigeben
  *   ctx.submit()         sofort prüfen (z. B. bei Paaren, wenn alles zugeordnet ist)
- * check() → { ok, solution?, explain?, detail?: Node, canOverride?: bool }
+ * check() → { ok, solution?, explain?, detail?: Node, canOverride?: bool, missed?: Array }
+ *   missed: gefehlte Wörter bzw. Paare, daraus werden Karten (siehe core/misses.js)
  *
  * Neuen Typ hinzufügen: Funktion schreiben und in TYPES registrieren. Fertig.
  */
@@ -52,6 +53,8 @@ function optionList(options, ctx, onPick) {
   };
   return list;
 }
+
+const missedIn = (diff) => diff.filter((d) => !d.ok).map((d) => d.word);
 
 /* ---------- Typen ---------- */
 
@@ -202,6 +205,7 @@ function pairs(item, ctx) {
   let sel = null;
   let done = 0;
   let mistakes = 0;
+  const missed = new Set();
   const colL = h('div.pairs-col');
   const colR = h('div.pairs-col');
   const mk = (x, side) => {
@@ -228,6 +232,7 @@ function pairs(item, ctx) {
       if (done === item.pairs.length) { ctx.setReady(true); setTimeout(() => ctx.submit(), 350); }
     } else {
       mistakes += 1;
+      missed.add(sel.x.i).add(x.i);
       sfx('err');
       [sel.b, b].forEach((n) => { n.classList.remove('is-picked'); shake(n); });
       sel = null;
@@ -237,7 +242,7 @@ function pairs(item, ctx) {
   return {
     el,
     check() {
-      return { ok: mistakes <= 1, solution: null, explain: mistakes ? `${mistakes} Fehlversuch${mistakes > 1 ? 'e' : ''}` : 'Alle Paare auf Anhieb!' };
+      return { ok: mistakes <= 1, missed: [...missed].map((i) => item.pairs[i]), solution: null, explain: mistakes ? `${mistakes} Fehlversuch${mistakes > 1 ? 'e' : ''}` : 'Alle Paare auf Anhieb!' };
     },
   };
 }
@@ -275,7 +280,7 @@ function dictation(item, ctx) {
       const hit = diff.filter((d) => d.ok).length / Math.max(1, diff.length);
       ta.disabled = true;
       const detail = h('p.diff', diff.map((d) => [h(d.ok ? 'span.diff-ok' : 'span.diff-miss', d.word), ' ']));
-      return { ok: hit >= 0.85, solution: item.answer, detail, explain: `${Math.round(hit * 100)} % der Wörter erkannt`, canOverride: hit < 0.85 };
+      return { ok: hit >= 0.85, missed: missedIn(diff), solution: item.answer, detail, explain: `${Math.round(hit * 100)} % der Wörter erkannt`, canOverride: hit < 0.85 };
     },
   };
 }
@@ -300,6 +305,7 @@ function backtranslate(item, ctx) {
       ta.disabled = true;
       return {
         ok: sim >= 0.75,
+        missed: missedIn(diff),
         solution: item.answer,
         detail: h('p.diff', diff.map((d) => [h(d.ok ? 'span.diff-ok' : 'span.diff-miss', d.word), ' '])),
         explain: sim >= 0.75 ? 'Sehr nah am Original!' : 'Vergleiche: Wo denkt dein Satz noch „deutsch“?',

@@ -493,3 +493,6 @@ details.unit[open] .unit-progress > .icon { transform: rotate(180deg); }
 @media (max-width: 374px) {
   .cheat { display: block; overflow-x: auto; }
 }
+
+.tile-backup .tile-icon { background: var(--accent-soft); color: var(--accent-text); }
+.tile-backup .btn-row { margin-top: var(--s3); }

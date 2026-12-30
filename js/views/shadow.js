@@ -36,6 +36,9 @@ export function shadowView(ctx) {
 
   let recorder = null;
   let recUrl = null;
+  let recAudio = null;
+  let recLine = null; // Zeile, zu der die Aufnahme gehört
+  let take = 0; // zählt hoch, sobald eine laufende Aufnahme nicht mehr gebraucht wird
   let stream = null;
 
   const lineEl = h('p.shadow-line', { lang: song.lang });
@@ -73,7 +76,7 @@ export function shadowView(ctx) {
     lineEl.classList.remove('line-enter');
     void lineEl.offsetWidth;
     lineEl.classList.add('line-enter');
-    resetRec();
+    if (recLine !== l.i) { resetRec(); recLine = l.i; }
   }
 
   async function playOnce() {
@@ -128,19 +131,25 @@ export function shadowView(ctx) {
   /* ---------- Aufnahme ---------- */
   async function toggleRec() {
     if (recorder?.state === 'recording') { recorder.stop(); return; }
+    const mine = ++take;
+    let mic;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       toast('Kein Zugriff aufs Mikrofon. Du kannst trotzdem laut mitsprechen.', { kind: 'err' });
       return;
     }
+    if (mine !== take) { mic.getTracks().forEach((t) => t.stop()); return; } // Zeile inzwischen gewechselt
+    recAudio?.pause();
+    stream = mic;
     const chunks = [];
-    recorder = new MediaRecorder(stream);
+    recorder = new MediaRecorder(mic);
     recorder.ondataavailable = (e) => chunks.push(e.data);
     recorder.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
+      mic.getTracks().forEach((t) => t.stop());
+      if (mine !== take) return;
       if (recUrl) URL.revokeObjectURL(recUrl);
-      recUrl = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType }));
+      recUrl = URL.createObjectURL(new Blob(chunks, { type: chunks[0]?.type }));
       myBtn.disabled = false;
       fill(recBtn, icon('mic', 18), h('span', 'Neu aufnehmen'));
       recBtn.classList.remove('is-recording');
@@ -152,11 +161,20 @@ export function shadowView(ctx) {
   }
   function playMine() {
     if (!recUrl) return;
-    new Audio(recUrl).play();
+    recAudio?.pause();
+    recAudio = new Audio(recUrl);
+    recAudio.play();
   }
+  /** Aufnahme verwerfen: sie gehört immer nur zu einer Zeile. */
   function resetRec() {
+    take += 1;
     if (recorder?.state === 'recording') recorder.stop();
-    myBtn.disabled = !recUrl;
+    recAudio?.pause();
+    if (recUrl) URL.revokeObjectURL(recUrl);
+    recUrl = null;
+    myBtn.disabled = true;
+    fill(recBtn, icon('mic', 18), h('span', 'Aufnehmen'));
+    recBtn.classList.remove('is-recording');
   }
 
   const onKey = (e) => {
@@ -171,9 +189,8 @@ export function shadowView(ctx) {
   ctx.onLeave(() => {
     document.removeEventListener('keydown', onKey);
     stop();
-    if (recorder?.state === 'recording') recorder.stop();
+    resetRec();
     stream?.getTracks().forEach((t) => t.stop());
-    if (recUrl) URL.revokeObjectURL(recUrl);
   });
 
   player.load(song.id).then((ok) => { hasAudio = ok; player.pause(); });

@@ -16,6 +16,8 @@ import { confetti, shake, floatText } from '../ui/fx.js';
 import { sfx } from '../core/sfx.js';
 import { addXP } from '../core/gamify.js';
 import { stopSpeaking } from '../core/speech.js';
+import { missedWords, reviewSooner } from '../core/misses.js';
+import { missesPanel } from '../ui/misses.js';
 
 const PRAISE = ['Stark!', 'Genau!', 'Richtig!', 'Perfekt!', 'Super!', 'Im Takt!', '¡Eso!', 'Klasse!'];
 const COMFORT = ['Fast!', 'Nicht ganz.', 'Knapp daneben.', 'Das kommt noch.'];
@@ -30,6 +32,9 @@ export function runSession({ title = 'Übung', items, backHref = '#/', onComplet
   let phase = 'answer'; // 'answer' | 'feedback' | 'done'
   let lastRetry = null;
   const startedAt = Date.now();
+  let pending = []; // Fehler der aktuellen Aufgabe, bis „Ich lag doch richtig“ nicht mehr möglich ist
+  const suggest = new Map(); // gefehlte Wörter ohne Karte
+  const sooner = new Set(); // gefehlte Wörter, deren Karte vorgezogen wurde
 
   const progress = bar(0, 'bar-lg');
   const comboEl = h('div.combo', { 'aria-live': 'polite' });
@@ -62,13 +67,23 @@ export function runSession({ title = 'Übung', items, backHref = '#/', onComplet
   document.addEventListener('keydown', onKey);
   document.body.classList.add('is-focus-mode'); // Navigation ausblenden, volle Konzentration
   root.cleanup = () => {
+    commitMisses();
     document.body.classList.remove('is-focus-mode');
     document.removeEventListener('keydown', onKey);
     current?.destroy?.();
     stopSpeaking();
   };
 
+  function commitMisses() {
+    for (const m of pending) {
+      if (reviewSooner(m)) sooner.add(m.front);
+      else if (!suggest.has(m.front)) suggest.set(m.front, m);
+    }
+    pending = [];
+  }
+
   function next() {
+    commitMisses();
     current?.destroy?.();
     stopSpeaking();
     if (!queue.length) return finish();
@@ -103,6 +118,7 @@ export function runSession({ title = 'Übung', items, backHref = '#/', onComplet
     const item = queue.shift();
     const res = forceOk ? { ok: true } : current.check();
     phase = 'feedback';
+    pending = missedWords(item, res);
     if (res.ok) {
       solved += 1;
       if (!item._retry) firstTry += 1;
@@ -141,6 +157,7 @@ export function runSession({ title = 'Übung', items, backHref = '#/', onComplet
 
   /** Ehrlichkeits-Button wie in Anki: eigene Antwort als richtig werten. */
   function override(item) {
+    pending = [];
     const idx = queue.indexOf(lastRetry);
     if (idx >= 0) queue.splice(idx, 1);
     if (!item._retry) { solved += 1; firstTry += 1; } // Wiederholungen sind schon gezählt
@@ -179,6 +196,7 @@ export function runSession({ title = 'Übung', items, backHref = '#/', onComplet
           h('div.stat-big', h('span.stat-num', `${Math.round(accuracy * 100)} %`), h('span.stat-label', 'Treffer')),
           h('div.stat-big', h('span.stat-num', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`), h('span.stat-label', 'Zeit')),
         ),
+        missesPanel([...suggest.values()], [...sooner]),
         h('button.btn.btn-primary.btn-lg', { type: 'button', onClick: () => (onExit ? onExit(result) : (location.hash = backHref)) }, finishLabel),
       ),
     );

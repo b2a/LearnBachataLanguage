@@ -11,6 +11,7 @@ import { restoreFolder, probeAllLocal } from './core/library.js';
 import { checkAchievements } from './core/gamify.js';
 import { getLyrics, ensureLyrics } from './core/lyrics.js';
 import { initStore } from './core/store.js';
+import { protectStorage } from './core/backup.js';
 import { on } from './core/events.js';
 import { toast } from './ui/toast.js';
 import { SONG_BY_ID } from '../data/songs.js';
@@ -65,6 +66,7 @@ on('storage:error', () => {
 const outlet = mountShell(document.getElementById('app'));
 startRouter(outlet);
 checkAchievements();
+protectStorage();
 
 restoreFolder().catch(() => {}).finally(() => probeAllLocal().catch(() => {}));
 
