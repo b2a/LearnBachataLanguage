@@ -56,6 +56,7 @@ const FILES = [
   'js/core/onthego.js',
   'js/core/player.js',
   'js/core/progress.js',
+  'js/core/refresh.js',
   'js/core/router.js',
   'js/core/sfx.js',
   'js/core/songparse.js',

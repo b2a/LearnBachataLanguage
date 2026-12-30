@@ -11,7 +11,7 @@ import { usableLines } from '../exercises/generate.js';
 import { speak, stopSpeaking } from '../core/speech.js';
 import { translate } from '../core/translate.js';
 import { addXP } from '../core/gamify.js';
-import { planLine, createSession, atMost, silentWav } from '../core/onthego.js';
+import { planLine, thinkMs, PAUSE_AUTO, createSession, atMost, silentWav } from '../core/onthego.js';
 import { takeControls } from '../core/mediasession.js';
 import { backLink, bar, btn, empty, iconBtn } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
@@ -106,10 +106,11 @@ export async function onTheGoView(ctx) {
     const l = lines[i];
     const de = opts().speakDe ? findGerman(l) : null; // lädt schon, während die Zeile läuft
     if (opts().speakDe && lines[i + 1]) de.then(() => alive() && findGerman(lines[i + 1]));
-    for (const step of planLine(l.text, opts())) {
+    for (const step of planLine(opts())) {
       if (!alive()) return;
       if (step.kind === 'line') { stepEl.textContent = 'Hör zu'; await sayLine(l, alive); }
-      else if (step.kind === 'pause') { stepEl.textContent = step.ms >= 1500 ? 'Was heißt das?' : ''; await wait(step.ms); }
+      else if (step.kind === 'think') { stepEl.textContent = 'Was heißt das?'; await wait(thinkMs(l.text, opts().pause)); }
+      else if (step.kind === 'pause') { stepEl.textContent = ''; await wait(step.ms); }
       else {
         const text = await de;
         if (!alive() || !text) continue;
@@ -226,6 +227,7 @@ export async function onTheGoView(ctx) {
     card,
     h('div.shadow-options.go-options',
       select('rate', 'Tempo', [[0.75, 'Tempo 0,75×'], [0.9, 'Tempo 0,9×'], [1, 'Tempo 1×']]),
+      select('pause', 'Pause vor der Übersetzung', [[0, 'Keine Pause'], [0.5, 'Pause 0,5 s'], [1, 'Pause 1 s'], [2, 'Pause 2 s'], [3, 'Pause 3 s'], [5, 'Pause 5 s'], [PAUSE_AUTO, 'Pause je nach Zeile']]),
       select('repeat', 'Wiederholungen', [[1, '1× wiederholen'], [2, '2× wiederholen'], [3, '3× wiederholen']]),
       check('speakDe', 'Deutsch vorlesen'),
       check('nextSong', 'Danach nächster Song'),
@@ -233,7 +235,7 @@ export async function onTheGoView(ctx) {
     ),
     h('ol.steps-hint',
       h('li', h('strong', 'Hören: '), 'Du hörst eine Zeile.'),
-      h('li', h('strong', 'Raten: '), 'In der Pause überlegst du, was sie heißt.'),
+      h('li', h('strong', 'Raten: '), 'In der Pause überlegst du, was sie heißt. Wie lang sie ist, stellst du oben ein.'),
       h('li', h('strong', 'Prüfen: '), 'Dann kommen die Übersetzung und die Zeile noch einmal.'),
     ),
     h('p.small.muted', 'Pause, vor und zurück gehen auch über Sperrbildschirm und Kopfhörer. Verstummt die Computerstimme bei gesperrtem Handy (vor allem auf dem iPhone), schalte „Bildschirm anlassen“ ein.'),

@@ -11,6 +11,7 @@ import { on } from '../core/events.js';
 import { cover, ring, backLink, btn, levelLabel } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
 import { speak } from '../core/speech.js';
+import { refreshDue } from '../core/refresh.js';
 import { comprehension, pctLabel } from '../core/comprehension.js';
 
 export function songView(ctx) {
@@ -106,6 +107,7 @@ export function songView(ctx) {
         song.remix ? h('p.muted', song.remix) : null,
         h('div.song-hero-actions',
           btn(nxt ? (pct ? 'Weiterlernen' : 'Loslegen') : 'Nochmal mitlesen', { kind: 'primary', ic: 'play', href: `#/song/${song.id}/${nxt || 'read'}` }),
+          refreshDue(song.id) ? btn('Auffrischen', { ic: 'refresh', href: `#/song/${song.id}/listen?refresh=1` }) : null,
           btn('Hörmodus', { ic: 'headphones', href: `#/go/${song.id}`, title: 'Zeile für Zeile anhören, ohne Tippen' }),
           h('div.song-ring', ring(pct, { size: 48, stroke: 5 }), h('span.muted', `${Math.round(pct * 5)}/5 Stationen`)),
         ),

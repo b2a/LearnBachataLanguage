@@ -1,4 +1,7 @@
-/** Station 1 – Hören: blind hören, Stimmung wählen, verstandene Wörter notieren. */
+/**
+ * Station 1 – Hören: blind hören, Stimmung wählen, verstandene Wörter notieren.
+ * Mit ?refresh=1 dieselbe Seite zum Auffrischen fertiger Songs (siehe core/refresh.js).
+ */
 import { h, clear, fmtTime, fill } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { SONG_BY_ID } from '../../data/songs.js';
@@ -6,7 +9,10 @@ import { player } from '../core/player.js';
 import { on } from '../core/events.js';
 import { update, songProgress, state } from '../core/state.js';
 import { getLyrics } from '../core/lyrics.js';
-import { normAnswer, words } from '../core/text.js';
+import { caughtWords, finishRefresh } from '../core/refresh.js';
+import { songPct } from '../core/progress.js';
+import { addXP } from '../core/gamify.js';
+import { sfx } from '../core/sfx.js';
 import { youtubeSearch, getSource } from '../core/library.js';
 import { stageHeader, finishStage, tipBox } from './common.js';
 import { notFound } from './song.js';
@@ -17,6 +23,7 @@ const MOODS = ['verliebt', 'sehnsüchtig', 'traurig', 'kraftvoll', 'düster', 'v
 export function listenView(ctx) {
   const song = SONG_BY_ID[ctx.params.id];
   if (!song) return notFound();
+  const refresh = !!ctx.query.refresh && songPct(song.id) === 1;
   const prog = state.progress[song.id] || {};
   const picked = new Set(prog.mood || []);
   let listened = 0;
@@ -27,11 +34,11 @@ export function listenView(ctx) {
   const waveFill = h('div.wave-fill');
   const wave = h('div.wave', { 'aria-hidden': 'true' }, waveBars(), waveFill);
   const audioBox = h('div.listen-player');
-  const doneBtn = btn('Station abschließen', { kind: 'primary', ic: 'check', onClick: done });
+  const doneBtn = btn(refresh ? 'Vergleichen' : 'Station abschließen', { kind: 'primary', ic: 'check', onClick: refresh ? compare : done });
   const result = h('div.listen-result');
 
   const notes = h('textarea.input', { rows: 4, placeholder: 'z. B. love, heart, tonight …', 'aria-label': 'Verstandene Wörter' });
-  notes.value = prog.listenNotes || '';
+  if (!refresh) notes.value = prog.listenNotes || '';
 
   const moods = h('div.chips', MOODS.map((m) => {
     const b = h(`button.chip${picked.has(m) ? '.is-on' : ''}`, { type: 'button', 'aria-pressed': String(picked.has(m)), onClick: () => {
@@ -94,16 +101,43 @@ export function listenView(ctx) {
     result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  /** Auffrischen: heute erkannte Wörter mit dem letzten Mal vergleichen. */
+  function compare() {
+    const lyr = getLyrics(song.id);
+    const r = finishRefresh(song.id, notes.value, lyr);
+    doneBtn.disabled = true;
+    notes.disabled = true;
+    sfx('done');
+    if (r.counted) addXP(10, `${song.title}: Auffrischen`);
+    const count = (n) => `${n} ${n === 1 ? 'Wort' : 'Wörter'}`;
+    const weeks = r.nextAt && Math.max(1, Math.round((r.nextAt - Date.now()) / (7 * 86400000)));
+    fill(result, h('div.notice.is-ok',
+      icon('check', 20),
+      h('div',
+        h('strong', r.now.length > r.before.length ? 'Du verstehst mehr als beim letzten Mal!' : 'Song aufgefrischt!'),
+        !lyr ? h('p.muted', 'Ohne Songtext kann die App deine Wörter nicht vergleichen.')
+          : r.now.length || r.before.length ? h('p', `Letztes Mal ${count(r.before.length)} erkannt, heute ${count(r.now.length)}.`) : null,
+        lyr && r.fresh.length ? h('p', 'Neu dabei: ', h('em', r.fresh.join(', '))) : null,
+        h('p.muted', r.nextAt ? `Der Song kommt in ${weeks === 1 ? 'einer Woche' : `${weeks} Wochen`} wieder.` : 'Das war die letzte Runde. Der Song sitzt.'),
+      ),
+      h('div.notice-actions',
+        btn('Text nachlesen', { size: 'sm', href: `#/song/${song.id}/read` }),
+        btn('Zur Lernreise', { size: 'sm', kind: 'primary', href: '#/' }),
+      ),
+    ));
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   setupAudio();
 
   return h('div.page.page-stage',
     stageHeader(song, 'listen'),
     h('section.card',
-      h('h2.card-title', 'Hör den Song ohne Text'),
-      h('p.muted', 'Schließ die Augen oder tanz dazu. Du musst noch nichts verstehen, nur hinhören.'),
+      h('h2.card-title', refresh ? 'Auffrischen: Hör den Song noch einmal ohne Text' : 'Hör den Song ohne Text'),
+      h('p.muted', refresh ? 'Du hast ihn schon komplett durchgearbeitet. Wie viel verstehst du heute?' : 'Schließ die Augen oder tanz dazu. Du musst noch nichts verstehen, nur hinhören.'),
       audioBox,
     ),
-    h('section.card',
+    refresh ? null : h('section.card',
       h('h2.card-title', 'Welche Stimmung hat der Song?'),
       h('p.muted', 'Es gibt kein Richtig oder Falsch. Musik versteht man zuerst mit dem Bauch.'),
       moods,
@@ -117,12 +151,6 @@ export function listenView(ctx) {
     h('div.stage-foot', doneBtn),
     result,
   );
-}
-
-function caughtWords(text, lyr) {
-  if (!lyr || !text.trim()) return [];
-  const lyricWords = new Set(lyr.lines.flatMap((l) => words(l.text).map((w) => normAnswer(w))));
-  return [...new Set(normAnswer(text).split(' ').filter((w) => w.length > 1 && lyricWords.has(w)))];
 }
 
 function waveBars() {

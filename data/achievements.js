@@ -1,3 +1,5 @@
+import { SONG_BY_ID } from './songs.js';
+
 /**
  * Abzeichen. `test` bekommt den App-State und gibt true zurück, sobald es freigeschaltet ist.
  */
@@ -13,7 +15,7 @@ export const ACHIEVEMENTS = [
   { id: 'shadow', title: 'Schattentänzer:in', text: '20 Zeilen im Shadowing nachgesprochen.', test: (s) => (s.profile.shadowLines || 0) >= 20 },
   { id: 'xp-500', title: 'Aufwärmen beendet', text: '500 XP gesammelt.', test: (s) => s.profile.xp >= 500 },
   { id: 'xp-2000', title: 'Social-Dance-Profi', text: '2000 XP gesammelt.', test: (s) => s.profile.xp >= 2000 },
-  { id: 'polyglot', title: 'Polyglott', text: 'Einen Song in einer dritten Sprache gemeistert.', test: (s) => ['no-te-vayas', 'brate-straine'].some((id) => isSongDone(s, id)) },
+  { id: 'polyglot', title: 'Polyglott', text: 'Songs in zwei verschiedenen Lernsprachen gemeistert.', test: (s) => new Set(Object.keys(s.progress).filter((id) => isSongDone(s, id)).map((id) => SONG_BY_ID[id]?.lang).filter(Boolean)).size >= 2 },
 ];
 
 export const STAGES = ['listen', 'title', 'read', 'practice', 'shadow'];

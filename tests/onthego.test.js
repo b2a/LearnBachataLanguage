@@ -1,16 +1,20 @@
 import './helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planLine, createSession, atMost, silentWav } from '../js/core/onthego.js';
+import { planLine, thinkMs, PAUSE_AUTO, createSession, atMost, silentWav } from '../js/core/onthego.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 test('Zeile: Original, Pause, Deutsch, Original', () => {
-  const kinds = (o) => planLine('Quiero bailar contigo', o).map((s) => s.kind).filter((k) => k !== 'pause');
-  assert.deepEqual(kinds(), ['line', 'de', 'line']);
-  assert.deepEqual(kinds({ speakDe: false, repeat: 2 }), ['line', 'line', 'line']);
-  assert.equal(planLine('uno dos')[1].ms, 1500);
-  assert.equal(planLine('a '.repeat(30))[1].ms, 5000);
+  const kinds = (o) => planLine(o).map((s) => s.kind).filter((k) => k !== 'pause');
+  assert.deepEqual(kinds(), ['line', 'think', 'de', 'line']);
+  assert.deepEqual(kinds({ speakDe: false, repeat: 2 }), ['line', 'think', 'line', 'line']);
+});
+
+test('Denkpause: eingestellte Sekunden oder je nach Zeile', () => {
+  assert.deepEqual([0, 0.5, 3].map((p) => thinkMs('a '.repeat(30), p)), [0, 500, 3000]);
+  assert.equal(thinkMs('uno dos', PAUSE_AUTO), 1500);
+  assert.equal(thinkMs('a '.repeat(30), PAUSE_AUTO), 5000);
 });
 
 test('Durchlauf: alle Zeilen der Reihe nach, dann genau einmal Ende', async () => {

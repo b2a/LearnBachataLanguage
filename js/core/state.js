@@ -23,7 +23,7 @@ const DEFAULTS = () => ({
     reviews: 0,
     shadowLines: 0,
   },
-  progress: {}, // songId → { stages: { listen, title, read, practice, shadow }, listenNotes, mood }
+  progress: {}, // songId → { stages: { listen, title, read, practice, shadow }, listenNotes, mood, refresh }
   lessons: {}, // lessonId → { done, best }
   cards: {}, // cardId → Karte (siehe srs.js)
   backup: { last: null, xp: 0, snoozed: null }, // letzte Sicherung (siehe backup.js)
@@ -35,7 +35,7 @@ const DEFAULTS = () => ({
     rate: 1,
     autoTranslate: true,
     newPerDay: 15,
-    onTheGo: { rate: 0.9, repeat: 1, speakDe: true, nextSong: true, awake: false, last: '' }, // Hörmodus
+    onTheGo: { rate: 0.9, repeat: 1, pause: 1, speakDe: true, nextSong: true, awake: false, last: '' }, // Hörmodus
   },
 });
 

@@ -16,6 +16,7 @@ import { getSource, libraryStatus } from '../core/library.js';
 import { cover, ring, bar } from '../ui/widgets.js';
 import { newSeenToday } from '../ui/shell.js';
 import { backupDue, downloadBackup, snoozeBackup } from '../core/backup.js';
+import { dueRefreshes } from '../core/refresh.js';
 import { goSongs } from './onthego.js';
 import { comprehension, byComprehension, pctLabel } from '../core/comprehension.js';
 
@@ -24,6 +25,7 @@ export function homeView() {
   const due = countDue(cardsInTarget(), { newLimit: state.settings.newPerDay, newSeenToday: newSeenToday() });
   const dayIndex = Math.floor(Date.now() / 86400000) % DAILY_TIPS.length;
   const lib = libraryStatus();
+  const again = dueRefreshes(targetLang());
   const units = unitsFor();
 
   const greeting = (() => {
@@ -50,6 +52,11 @@ export function homeView() {
           h('div', h('strong', due ? `${due} Karte${due === 1 ? '' : 'n'} fällig` : 'Keine Karten fällig'), h('p.muted', due ? 'Ein paar Minuten reichen.' : 'Sammle Wörter beim Mitlesen.')),
           icon('chevronRight', 18),
         ),
+        again.length ? h('a.tile.tile-refresh', { href: `#/song/${again[0].id}/listen?refresh=1` },
+          h('div.tile-icon', icon('refresh', 22)),
+          h('div', h('strong', `Auffrischen: ${again[0].title}`), h('p.muted', again.length > 1 ? `Wie viel verstehst du heute? Danach ${again.length === 2 ? 'wartet noch ein weiterer Song' : `warten noch ${again.length - 1} weitere Songs`}.` : 'Schon eine Weile her. Wie viel verstehst du heute?')),
+          icon('chevronRight', 18),
+        ) : null,
         goSongs().length ? h('a.tile.tile-go', { href: '#/go' },
           h('div.tile-icon', icon('headphones', 22)),
           h('div', h('strong', 'Hörmodus für unterwegs'), h('p.muted', 'Zeile, Pause, Deutsch, Zeile. Ganz ohne Tippen.')),

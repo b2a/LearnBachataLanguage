@@ -4,11 +4,17 @@
  */
 import { words } from './text.js';
 
-/** Schritte einer Zeile: [{ kind: 'line' | 'pause' | 'de', ms? }] */
-export function planLine(text, { speakDe = true, repeat = 1 } = {}) {
-  // Zeit zum Selbst-Übersetzen: wächst mit der Zeile, 1,5 bis 5 Sekunden
-  const think = Math.max(1500, Math.min(5000, words(text).length * 450));
-  const steps = [{ kind: 'line' }, { kind: 'pause', ms: think }];
+export const PAUSE_AUTO = -1;
+
+/** Denkpause in ms: feste Sekunden oder passend zur Zeile (1,5 bis 5 Sekunden). */
+export function thinkMs(text, pause = 1) {
+  if (pause !== PAUSE_AUTO) return pause * 1000;
+  return Math.max(1500, Math.min(5000, words(text).length * 450));
+}
+
+/** Schritte einer Zeile: [{ kind: 'line' | 'think' | 'pause' | 'de', ms? }]. Die Länge von 'think' liefert thinkMs(). */
+export function planLine({ speakDe = true, repeat = 1 } = {}) {
+  const steps = [{ kind: 'line' }, { kind: 'think' }];
   if (speakDe) steps.push({ kind: 'de' }, { kind: 'pause', ms: 500 });
   for (let k = 0; k < repeat; k++) steps.push({ kind: 'line' }, { kind: 'pause', ms: k < repeat - 1 ? 700 : 1200 });
   return steps;
