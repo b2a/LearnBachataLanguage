@@ -11,6 +11,7 @@ import { on } from '../core/events.js';
 import { cover, ring, backLink, btn, levelLabel } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
 import { speak } from '../core/speech.js';
+import { comprehension, pctLabel } from '../core/comprehension.js';
 
 export function songView(ctx) {
   const song = SONG_BY_ID[ctx.params.id];
@@ -24,6 +25,7 @@ export function songView(ctx) {
   async function renderStatus() {
     const lyr = getLyrics(song.id);
     const src = getSource(song.id) || (await resolveSource(song));
+    const share = comprehension([song]).get(song.id);
     const fileInput = h('input', { type: 'file', accept: 'audio/*', hidden: true, onChange: (e) => {
       const f = e.target.files[0];
       if (f) { assignFile(song.id, f); toast(`„${f.name}“ ist jetzt mit diesem Song verbunden.`, { kind: 'ok' }); }
@@ -47,6 +49,7 @@ export function songView(ctx) {
         h('div.status-text',
           h('strong', lyr ? `Songtext: ${lyr.lines.length} Zeilen` : lyricsState === 'loading' ? 'Songtext wird geladen …' : lyricsState === 'error' ? 'LRCLIB ist gerade überlastet' : 'Songtext nicht gefunden'),
           h('span.muted', lyr ? (lyr.synced ? `Mit Zeitstempeln${lyr.offset ? `, Versatz ${lyr.offset > 0 ? '+' : ''}${lyr.offset.toFixed(1)} s` : ''}` : 'Ohne Zeitstempel. Synchronisiere ihn per Tap-Sync.') : lyricsState === 'loading' ? 'Einen Moment, die App sucht in der freien Datenbank LRCLIB.' : lyricsState === 'error' ? 'Die App hat es mehrmals versucht. Probier es gleich nochmal.' : (song.note || 'Die freie Datenbank kennt diesen Song nicht. Such mit anderer Schreibweise oder füg den Text selbst ein.')),
+          share != null ? h('span.small.muted', `Du kennst schon ${pctLabel(share)} der Wörter in diesem Text.`) : null,
           lyr && song.unsure && lyr.source === 'lrclib' ? h('span.small.warn-text', `Automatisch über den Titel gefunden (${song.lyricsFrom}). Kurz prüfen, ob es der richtige Song ist.`) : null,
         ),
         h('div.status-actions', lyricsState === 'error' ? btn('Erneut versuchen', { size: 'sm', ic: 'refresh', onClick: tryLoad }) : null, btn(lyr ? 'Bearbeiten' : 'Songtext laden', { size: 'sm', kind: lyr ? 'ghost' : 'secondary', ic: lyr ? 'edit' : 'download', href: `#/song/${song.id}/edit` })),

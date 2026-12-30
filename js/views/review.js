@@ -17,6 +17,10 @@ import { confetti } from '../ui/fx.js';
 import { sfx } from '../core/sfx.js';
 import { newSeenToday } from '../ui/shell.js';
 import { tipBox } from './common.js';
+import { emit } from '../core/events.js';
+import { splitAtWord } from '../core/text.js';
+import { hasClip, playClip, stopClip } from '../core/clip.js';
+import { stopSpeaking } from '../core/speech.js';
 
 export function reviewView(ctx) {
   const root = h('div.page.page-review');
@@ -57,7 +61,24 @@ export function reviewView(ctx) {
     actions,
   );
 
+  const clipsOn = () => state.settings.songClips !== false;
+
+  /** Aussprache einer Karte: Originalzeile aus dem Song, sonst Computerstimme. */
+  async function say(c, { clip = clipsOn() } = {}) {
+    stopClip();
+    stopSpeaking();
+    if (clip && (await playClip(c, () => current === c))) return;
+    if (current === c) speak(c.reverse ? c.back : c.front, c.lang);
+  }
+
+  /** Knöpfe oben rechts: Songausschnitt (falls vorhanden) und Computerstimme. */
+  function sayButtons(c) {
+    const b = (label, ic, clip) => h('button.icon-btn', { type: 'button', 'aria-label': label, title: label, onClick: (e) => { e.stopPropagation(); say(c, { clip }); } }, icon(ic, 22));
+    return h('div.flash-speak', hasClip(c) ? b('Songausschnitt abspielen', 'music', true) : null, b('Vorlesen', 'volume', false));
+  }
+
   function show() {
+    stopClip();
     current = queue.shift();
     if (!current) return finish();
     flipped = false;
@@ -67,7 +88,7 @@ export function reviewView(ctx) {
     const front = h('div.flash-face.flash-front',
       h('p.eyebrow', c.reverse ? 'Wie heißt das in der Songsprache?' : c.state === 'new' ? 'Neue Karte' : 'Was bedeutet …'),
       h('div.flash-word', { lang: c.reverse ? 'de' : c.lang }, c.front),
-      !c.reverse ? h('button.icon-btn.flash-speak', { type: 'button', 'aria-label': 'Vorlesen', onClick: (e) => { e.stopPropagation(); speak(c.front, c.lang); } }, icon('volume', 22)) : null,
+      !c.reverse ? sayButtons(c) : null,
       c.example && !c.reverse ? h('p.flash-example', { lang: c.lang }, highlightWord(c.example, c.front)) : null,
       song ? h('p.small.muted', '♪ ', song.title) : null,
     );
@@ -76,7 +97,7 @@ export function reviewView(ctx) {
     const back = h('div.flash-face.flash-back',
       h('p.flash-q', { lang: c.reverse ? 'de' : c.lang }, c.front),
       h('div.flash-word.is-small', { lang: c.reverse ? c.lang : 'de' }, c.back),
-      h('button.icon-btn.flash-speak', { type: 'button', 'aria-label': 'Vorlesen', onClick: (e) => { e.stopPropagation(); speak(c.reverse ? c.back : c.front, c.lang); } }, icon('volume', 22)),
+      sayButtons(c),
       c.example ? h('p.flash-example', { lang: c.lang }, highlightWord(c.example, c.reverse ? c.back : c.front)) : null,
       c.exampleTr ? h('p.flash-example.muted', c.exampleTr) : null,
       h('label.small.muted', 'Eselsbrücke (Gabriel Wyner: persönliche Verknüpfungen bleiben hängen)'),
@@ -86,14 +107,14 @@ export function reviewView(ctx) {
     fill(stage, card);
     card.classList.add('ex-enter');
     fill(actions, h('button.btn.btn-primary.btn-lg.btn-wide', { type: 'button', onClick: flip }, 'Antwort zeigen', h('kbd', 'Leertaste')));
-    if (!c.reverse && state.settings.autoSpeak !== false) speak(c.front, c.lang);
+    if (!c.reverse && state.settings.autoSpeak !== false) say(c);
   }
 
   function flip() {
     if (flipped) return;
     flipped = true;
     stage.querySelector('.flash')?.classList.add('is-flipped');
-    if (current.reverse) speak(current.back, current.lang);
+    if (current.reverse) say(current);
     fill(actions, h('div.grades', GRADES.map((g) =>
       h(`button.grade.grade-${g.id}`, { type: 'button', onClick: () => grade(g.id) },
         h('span.grade-label', g.label), h('span.grade-time', previewLabel(current, g.id)), h('kbd', g.key)))));
@@ -108,7 +129,10 @@ export function reviewView(ctx) {
       s.profile.reviews += 1;
     });
     sfx(g === 0 ? 'err' : 'tap');
-    xp += g === 0 ? 1 : 2;
+    // Sofort gutschreiben, damit auch eine abgebrochene Sitzung für XP und Streak zählt
+    const gain = g === 0 ? 1 : 2;
+    xp += gain;
+    addXP(gain, 'Wiederholung', { quiet: true });
     // Lernschritte unter 15 Minuten in derselben Sitzung nochmal zeigen
     if (next.due - now < 15 * 60 * 1000) queue.splice(Math.min(queue.length, 3), 0, next);
     else done += 1;
@@ -119,7 +143,7 @@ export function reviewView(ctx) {
   function finish() {
     document.removeEventListener('keydown', onKey);
     progress.set(1);
-    addXP(xp, 'Wiederholung');
+    emit('xp', { amount: xp, reason: 'Wiederholung' }); // nur die Animation, gezählt ist schon
     sfx('done');
     confetti();
     clear(actions);
@@ -141,13 +165,11 @@ export function reviewView(ctx) {
   };
   document.addEventListener('keydown', onKey);
   document.body.classList.add('is-focus-mode');
-  ctx.onLeave(() => { document.removeEventListener('keydown', onKey); document.body.classList.remove('is-focus-mode'); });
+  ctx.onLeave(() => { current = null; stopClip(); stopSpeaking(); document.removeEventListener('keydown', onKey); document.body.classList.remove('is-focus-mode'); });
   show();
   return root;
 }
 
 function highlightWord(text, word) {
-  const w = word.replace(/^to /, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = text.split(new RegExp(`(\\b${w}\\w*)`, 'i'));
-  return parts.map((p, i) => (i % 2 ? h('mark', p) : p));
+  return splitAtWord(text, word.replace(/^to /, ''), { prefix: true }).map((p, i) => (i === 1 ? h('mark', p) : p));
 }

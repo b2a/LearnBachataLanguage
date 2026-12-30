@@ -14,6 +14,8 @@ import { parseSongList } from '../core/songparse.js';
 import { clearJourneyCache, targetLang } from '../core/journey.js';
 import { player } from '../core/player.js';
 import { on } from '../core/events.js';
+import { comprehension, byComprehension, pctLabel } from '../core/comprehension.js';
+import { requestPersistence } from '../core/store.js';
 import { pageHeader, btn, cover, bar } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
 
@@ -26,6 +28,8 @@ export function libraryView(ctx) {
   let filterLang = targetLang();
   let query = '';
   let onlyMissing = false;
+  let sort = ctx.query.sort === 'easy' ? 'easy' : 'default';
+  let known = new Map(); // songId → Anteil bekannter Wörter
   let shown = 60;
 
   const dirInput = h('input', { type: 'file', multiple: true, webkitdirectory: true, hidden: true, onChange: (e) => report(addFiles(e.target.files)) });
@@ -119,7 +123,7 @@ export function libraryView(ctx) {
     const actions = running
       ? [btn('Abbrechen', { kind: 'ghost', ic: 'x', onClick: () => stopBatch() })]
       : [
-        btn(`Alle Songtexte laden (${candidates.length})`, { kind: 'primary', ic: 'download', disabled: !candidates.length, onClick: () => startBatch(candidates) }),
+        btn(`Alle Songtexte laden (${candidates.length})`, { kind: 'primary', ic: 'download', disabled: !candidates.length, onClick: () => { requestPersistence(); startBatch(candidates); } }),
         b?.failed?.length ? btn(`Fehlgeschlagene erneut versuchen (${b.failed.length})`, { kind: 'secondary', ic: 'refresh', onClick: () => startBatch(b.failed) }) : null,
       ];
 
@@ -169,10 +173,12 @@ export function libraryView(ctx) {
   /* ---------- Liste ---------- */
   function renderList() {
     const q = query.toLowerCase();
-    const all = SONGS
+    let all = SONGS
       .filter((s) => filterLang === 'all' || s.lang === filterLang)
       .filter((s) => !q || `${s.title} ${s.artist}`.toLowerCase().includes(q))
       .filter((s) => !onlyMissing || !getSource(s.id));
+    known = comprehension(all);
+    if (sort === 'easy') all = byComprehension(all, known);
     countEl.textContent = `${all.length} Songs`;
     clear(list);
     all.slice(0, shown).forEach((s) => list.append(row(s)));
@@ -185,12 +191,13 @@ export function libraryView(ctx) {
   function row(s) {
     const src = getSource(s.id);
     const lyr = hasLyrics(s.id);
+    const share = known.get(s.id);
     const pick = h('input', { type: 'file', accept: 'audio/*', hidden: true, onChange: (e) => { const f = e.target.files[0]; if (f) { assignFile(s.id, f); toast(`„${f.name}“ → ${s.title}`, { kind: 'ok' }); } } });
     return h(`div.lib-row${src ? '.is-ok' : ''}`,
       cover(s, 'sm'),
       h('div.lib-main',
         h('a.lib-title', { href: `#/song/${s.id}` }, s.title),
-        h('div.small.muted', s.artist),
+        h('div.small.muted', s.artist, share != null ? h('span.known', ` · ${pctLabel(share)} bekannt`) : null),
         src ? h('div.small.muted.lib-file', { title: src.name }, src.name) : null,
       ),
       h('div.lib-flags',
@@ -212,6 +219,8 @@ export function libraryView(ctx) {
   const langFilter = h('select.select', { 'aria-label': 'Sprache filtern', onChange: (e) => { filterLang = e.target.value; shown = 60; renderList(); } },
     h('option', { value: 'all' }, 'Alle Sprachen'),
     Object.entries(LANGS).filter(([, l]) => l.learnable).map(([k, l]) => h('option', { value: k, selected: k === filterLang }, `${l.label} (${SONGS.filter((s) => s.lang === k).length})`)));
+  const sortSel = h('select.select', { 'aria-label': 'Sortieren', onChange: (e) => { sort = e.target.value; shown = 60; renderList(); } },
+    [['default', 'Standard-Reihenfolge'], ['easy', 'Verständlichste zuerst']].map(([v, l]) => h('option', { value: v, selected: v === sort }, l)));
   const missingToggle = h('label.chip', h('input', { type: 'checkbox', onChange: (e) => { onlyMissing = e.target.checked; renderList(); } }), ' Nur ohne Audio');
 
   ctx.onLeave(on('library', () => { renderHead(); renderList(); renderUnmatched(); }));
@@ -228,7 +237,8 @@ export function libraryView(ctx) {
     lyricsBox,
     addBox(),
     h('div.section-head', h('h2.section-title', 'Alle Songs'), countEl),
-    h('div.toolbar', h('div.search-wrap', icon('search', 18), search), langFilter, missingToggle),
+    h('div.toolbar', h('div.search-wrap', icon('search', 18), search), langFilter, sortSel, missingToggle),
+    h('p.small.muted', '„Bekannt“ zählt Wörter aus Karten, die du schon wiederholt hast, plus häufige Funktionswörter. Dafür muss der Songtext geladen sein.'),
     list,
     h('p.small.muted', 'Für Fortgeschrittene: Lokal gestartet liest die App auch den Projektordner music/. Der wird nie zu GitHub hochgeladen. Neue Songs für alle: Zeilen in tools/song-list.txt ergänzen und python3 tools/build_catalog.py ausführen.'),
   );

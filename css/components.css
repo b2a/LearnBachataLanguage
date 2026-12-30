@@ -395,7 +395,7 @@ a.tile:hover { text-decoration: none; border-color: var(--border-strong); backgr
 .flash-word { font: 700 var(--fs-44) / 1.1 var(--font-display); word-break: break-word; }
 .flash-word.is-small { font-size: var(--fs-32); }
 .flash-q { margin: 0; color: var(--text-3); font-weight: 600; }
-.flash-speak { position: absolute; top: var(--s3); right: var(--s3); }
+.flash-speak { position: absolute; top: var(--s3); right: var(--s3); display: flex; gap: var(--s1); }
 .flash-example { font-size: var(--fs-16); color: var(--text-2); max-width: 420px; }
 .flash-back label { margin-top: var(--s3); }
 .flash-back .input { max-width: 380px; }

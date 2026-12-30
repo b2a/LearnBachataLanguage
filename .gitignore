@@ -6,3 +6,4 @@ music/*
 node_modules/
 tools/.lrclib-cache.json
 bachatalingo-songtexte*.json
+__pycache__/

@@ -32,7 +32,8 @@ export function currentStreak() {
   return lastDay === todayKey() || lastDay === yesterdayKey() ? streak : 0;
 }
 
-export function addXP(amount, reason = '') {
+/** quiet: XP sofort zählen, aber ohne Animation (z. B. pro Karteikarte). */
+export function addXP(amount, reason = '', { quiet = false } = {}) {
   if (!amount) return;
   const before = levelInfo().level;
   const wasGoalMet = goalPct() >= 1;
@@ -47,7 +48,7 @@ export function addXP(amount, reason = '') {
       p.bestStreak = Math.max(p.bestStreak, p.streak);
     }
   });
-  emit('xp', { amount, reason });
+  if (!quiet) emit('xp', { amount, reason });
   const after = levelInfo().level;
   if (after > before) emit('levelup', { level: after });
   if (!wasGoalMet && goalPct() >= 1) emit('goal', { streak: state.profile.streak });

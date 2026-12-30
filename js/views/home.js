@@ -5,7 +5,7 @@ import { icon } from '../core/icons.js';
 import { unitsFor, targetLang } from '../core/journey.js';
 import { langPicker } from '../ui/widgets.js';
 import { LANGS } from '../../data/songs.js';
-import { SONG_BY_ID } from '../../data/songs.js';
+import { SONGS, SONG_BY_ID } from '../../data/songs.js';
 import { LESSON_BY_ID } from '../../data/lessons.js';
 import { DAILY_TIPS } from '../../data/tips.js';
 import { state } from '../core/state.js';
@@ -15,6 +15,7 @@ import { nextStop, songPct, lessonDone, unitPct, nextStage, STAGE_INFO } from '.
 import { getSource, libraryStatus } from '../core/library.js';
 import { cover, ring, bar } from '../ui/widgets.js';
 import { newSeenToday } from '../ui/shell.js';
+import { comprehension, byComprehension, pctLabel } from '../core/comprehension.js';
 
 export function homeView() {
   const next = nextStop();
@@ -59,9 +60,26 @@ export function homeView() {
       ),
       h('div.home-today.muted', h('span', icon('flame', 16), ` ${currentStreak()} Tage Streak`), h('span', icon('bolt', 16), ` ${todayXP()} XP heute`)),
     ),
+    easySongs(),
     ...(units.length ? units.map((u, ui) => unitSection(u, ui, next && { ...next, unitIndex: units.indexOf(next.unit) })) : [emptyLang()]),
   );
   return el;
+}
+
+/** Die drei verständlichsten offenen Songs (nur mit geladenem Songtext). */
+function easySongs() {
+  const open = SONGS.filter((s) => s.lang === targetLang() && songPct(s.id) < 1);
+  const map = comprehension(open);
+  const top = byComprehension(open.filter((s) => map.get(s.id) != null), map).slice(0, 3);
+  if (top.length < 3) return null;
+  return h('section.easy',
+    h('div.section-head', h('h2.section-title', 'Passt gerade zu dir'), h('a.small', { href: '#/library?sort=easy' }, 'Alle nach Verständlichkeit')),
+    h('div.easy-list', top.map((s) => h('a.tile.easy-song', { href: `#/song/${s.id}` },
+      cover(s, 'sm'),
+      h('div', h('strong', s.title), h('p.muted', `${pctLabel(map.get(s.id))} der Wörter bekannt`)),
+      icon('chevronRight', 18),
+    ))),
+  );
 }
 
 function emptyLang() {

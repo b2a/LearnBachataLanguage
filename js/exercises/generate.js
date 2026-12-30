@@ -99,6 +99,8 @@ export function songPractice(song, lyr, { audio = false, duration = Infinity } =
   items.push({ type: 'pairs', pairs: sample(vocab, Math.min(5, vocab.length)).map((v) => [v.term, v.de]) });
   }
 
+  const warmCount = items.length; // so viele Aufwärm-Übungen gibt es wirklich (0 bei Songs ohne Wortfeld)
+
   // 2) Aus dem Songtext
   const lines = usableLines(lyr);
   if (lines.length) {
@@ -144,8 +146,7 @@ export function songPractice(song, lyr, { audio = false, duration = Infinity } =
   }
 
   // Paare und Wortschatz zuerst (Aufwärmen), dann gemischt
-  const warm = items.slice(0, vocab.length >= 4 ? 4 : 0);
-  return [...warm, ...shuffle(items.slice(4))];
+  return [...items.slice(0, warmCount), ...shuffle(items.slice(warmCount))];
 }
 
 /** Mini-Quiz zur Titel-Lektion. */

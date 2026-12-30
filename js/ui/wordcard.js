@@ -10,7 +10,7 @@ import { addCard, findCard } from '../core/deck.js';
 import { externalLinks } from '../core/translate.js';
 import { toast } from './toast.js';
 import { pop } from './fx.js';
-import { normWord } from '../core/text.js';
+import { normWord, splitAtWord } from '../core/text.js';
 
 let current = null;
 
@@ -48,7 +48,8 @@ export function openWordCard({ word, lang = 'en', anchor, line = '', lineTr = ''
     h('div.wc-head',
       h('div',
         h('div.wc-word', w),
-        off.lemma && off.lemma !== w ? h('div.wc-lemma', `Grundform: ${off.lemma}`) : null,
+        off.verb && off.verb.inf !== w ? h('div.wc-lemma', `Grundform: ${off.verb.inf} · ${off.verb.info}`)
+          : off.lemma && off.lemma !== w ? h('div.wc-lemma', `Grundform: ${off.lemma}`) : null,
         phonEl,
       ),
       h('button.icon-btn', { type: 'button', 'aria-label': 'Vorlesen', title: 'Vorlesen', onClick: () => speak(w, lang) }, icon('volume', 20)),
@@ -105,7 +106,7 @@ export function openWordCard({ word, lang = 'en', anchor, line = '', lineTr = ''
 }
 
 function highlight(line, word) {
-  const parts = line.split(new RegExp(`(\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b)`, 'i'));
+  const parts = splitAtWord(line, word);
   return parts.map((p, i) => (i % 2 ? h('mark', p) : p));
 }
 

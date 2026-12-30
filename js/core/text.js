@@ -101,6 +101,19 @@ export function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Text am ersten Vorkommen eines Worts teilen → [davor, treffer, danach] oder [text].
+ * Klappt auch mit Akzenten am Rand (\b in Regexen kennt „él“ oder „último“ nicht).
+ * prefix: true findet auch längere Formen („beso“ in „besos“).
+ */
+export function splitAtWord(text, word, { prefix = false } = {}) {
+  if (!word) return [text];
+  const m = text.match(new RegExp(`(^|[^\\p{L}\\p{N}])(${escapeRe(word)}${prefix ? '\\p{L}*' : ''})(?![\\p{L}\\p{N}])`, 'iu'));
+  if (!m) return [text];
+  const start = m.index + m[1].length;
+  return [text.slice(0, start), m[2], text.slice(start + m[2].length)];
+}
+
 /** Dateinamen und Titel vergleichbar machen. */
 export function normName(s) {
   return s

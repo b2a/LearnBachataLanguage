@@ -3,9 +3,10 @@
  * Lesen:     state.profile.xp
  * Schreiben: update((s) => { s.profile.xp += 10 })   → speichert + feuert 'state'
  *
- * Songtexte liegen getrennt (siehe lyrics.js), damit der Haupt-State klein bleibt.
+ * Songtexte liegen getrennt in IndexedDB (siehe store.js), damit der Haupt-State klein bleibt.
  */
 import { emit } from './events.js';
+import { LYRICS, storeEntries, storeHas, storeSet, storeClear } from './store.js';
 
 const KEY = 'bachatalingo.v1';
 
@@ -61,10 +62,15 @@ function merge(base, saved) {
 export const state = load();
 
 let saveTimer;
+let frozen = false; // nach Import/Reset nichts mehr überschreiben, die Seite lädt gleich neu
 export function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) { console.warn('Speichern fehlgeschlagen', err); }
+    if (frozen) return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) {
+      console.warn('Speichern fehlgeschlagen', err);
+      emit('storage:error', { key: KEY });
+    }
   }, 50);
 }
 
@@ -79,13 +85,17 @@ export function songProgress(id) {
   return state.progress[id];
 }
 
+/** Eigene Songs und erkannte Sprachen, liegen als eigene Schlüssel in localStorage. */
+const EXTRA_KEYS = ['bachatalingo.userSongs', 'bachatalingo.langOverride'];
+
 export function exportAll() {
-  const lyrics = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k.startsWith('bachatalingo.lyrics.')) lyrics[k] = localStorage.getItem(k);
+  const lyrics = Object.fromEntries(storeEntries(LYRICS));
+  const extras = {};
+  for (const k of EXTRA_KEYS) {
+    const v = localStorage.getItem(k);
+    if (v != null) extras[k] = v;
   }
-  return JSON.stringify({ app: 'bachatalingo', exported: new Date().toISOString(), state, lyrics }, null, 2);
+  return JSON.stringify({ app: 'bachatalingo', exported: new Date().toISOString(), state, lyrics, extras }, null, 2);
 }
 
 /**
@@ -94,29 +104,38 @@ export function exportAll() {
  * - Nur-Songtexte-Sicherung (kind: 'lyrics'): ergänzt fehlende Texte, Fortschritt bleibt.
  * → { kind: 'full' | 'lyrics', added, skipped }
  */
-export function importAll(json) {
+export async function importAll(json) {
   const data = JSON.parse(json);
   if (data.app !== 'bachatalingo' || (!data.state && !data.lyrics)) throw new Error('Das ist keine Bachatalingo-Sicherung.');
   const lyricsOnly = data.kind === 'lyrics' || !data.state;
-  if (!lyricsOnly) localStorage.setItem(KEY, JSON.stringify(data.state));
   let added = 0;
   let skipped = 0;
   for (const [k, v] of Object.entries(data.lyrics || {})) {
-    if (!k.startsWith('bachatalingo.lyrics.')) continue;
+    if (!k.startsWith(LYRICS)) continue;
     // Bei Nur-Songtexten nichts überschreiben (eigene Sync/Übersetzung bleibt)
-    if (lyricsOnly && localStorage.getItem(k) != null) { skipped++; continue; }
-    try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); added++; } catch { throw new Error('Der Browser-Speicher ist voll. Lösche alte Songtexte oder nutze einen anderen Browser.'); }
+    if (lyricsOnly && storeHas(k)) { skipped++; continue; }
+    if (!(await storeSet(k, typeof v === 'string' ? v : JSON.stringify(v)))) throw new Error('Der Browser-Speicher ist voll. Lösche alte Songtexte oder nutze einen anderen Browser.');
+    added++;
+  }
+  if (!lyricsOnly) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data.state));
+      for (const k of EXTRA_KEYS) if (typeof data.extras?.[k] === 'string') localStorage.setItem(k, data.extras[k]);
+    } catch { throw new Error('Der Browser-Speicher ist voll. Dein Spielstand konnte nicht geladen werden.'); }
+    frozen = true;
   }
   return { kind: lyricsOnly ? 'lyrics' : 'full', added, skipped };
 }
 
-export function resetAll() {
+export async function resetAll() {
+  frozen = true;
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k.startsWith('bachatalingo.')) keys.push(k);
   }
   keys.forEach((k) => localStorage.removeItem(k));
+  await storeClear();
 }
 
 export function todayKey(d = new Date()) {

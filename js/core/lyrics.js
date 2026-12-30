@@ -11,13 +11,12 @@
  */
 import { emit } from './events.js';
 import { normAnswer } from './text.js';
+import { LYRICS, storeGet, storeHas, storeSet, storeDel } from './store.js';
 import { setSongLang } from '../../data/songs.js';
-
-const PREFIX = 'bachatalingo.lyrics.';
 
 export function getLyrics(songId) {
   try {
-    const raw = localStorage.getItem(PREFIX + songId);
+    const raw = storeGet(LYRICS + songId);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -30,18 +29,32 @@ export function saveLyrics(songId, data) {
     offset: Number(data.offset) || 0,
     synced: data.lines.some((l) => l.t != null),
   };
-  localStorage.setItem(PREFIX + songId, JSON.stringify(clean));
+  storeSet(LYRICS + songId, JSON.stringify(clean));
   emit('lyrics', { songId });
   return clean;
 }
 
 export function deleteLyrics(songId) {
-  localStorage.removeItem(PREFIX + songId);
+  storeDel(LYRICS + songId);
   emit('lyrics', { songId });
 }
 
 export function hasLyrics(songId) {
-  return localStorage.getItem(PREFIX + songId) != null;
+  return storeHas(LYRICS + songId);
+}
+
+/**
+ * Songzeile zu einer Karteikarte finden: zuerst die gespeicherte Beispielzeile,
+ * sonst die erste Zeile, in der das Wort vorkommt. → Zeilenindex oder -1
+ */
+export function findLine(lyr, { example = '', word = '' }) {
+  if (!lyr) return -1;
+  const norm = lyr.lines.map((l) => normAnswer(l.text));
+  const ex = normAnswer(example);
+  const hit = ex ? norm.indexOf(ex) : -1;
+  if (hit >= 0) return hit;
+  const w = normAnswer(word);
+  return w ? norm.findIndex((l) => ` ${l} `.includes(` ${w} `)) : -1;
 }
 
 /** LRC-Text → Zeilen. Unterstützt mehrere Zeitstempel pro Zeile und [offset:]. */

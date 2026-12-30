@@ -27,6 +27,8 @@ Dazu kommen:
 
 - **Lektionen** zwischen den Songs: Song-Englisch (gonna, wanna, 'cause, -in'), Verschleifungen (gotcha, wanchu), Song-Grammatik (ain't, doppelte Verneinung) und Bachata-Spanisch.
 - **Wiederholen** wie Anki: Spaced Repetition (SM-2), Bewertung mit Nochmal/Schwer/Gut/Einfach, Eselsbrücken-Feld, optional Rückrichtung.
+- **Songausschnitt auf Karten**: Sind Audio und Zeitstempel da, hörst du beim Wiederholen die Originalzeile statt der Computerstimme.
+- **Verständlichkeit**: Pro Song siehst du, wie viel Prozent der Wörter du schon kennst. *Musik → Verständlichste zuerst* sortiert danach.
 - **Tipps**: 12 Methoden von Polyglotten und Sprachforschern, jeweils verknüpft mit der passenden Funktion.
 - **Motivation**: XP, Level, Streak, Tagesziel, Abzeichen, Konfetti. Alles respektiert „Bewegung reduzieren“.
 
@@ -36,6 +38,9 @@ Dazu kommen:
 1. Im Repo: **Settings → Pages → Source: GitHub Actions**.
 2. Den Workflow **„Deploy to GitHub Pages“** unter *Actions* starten (läuft auch automatisch bei jedem Push auf `main`).
 3. Die App liegt dann unter `https://<dein-name>.github.io/LearnBachataLanguage/`.
+
+### Offline
+Nach dem ersten Besuch startet die App auch ohne Netz, und du kannst sie zum Startbildschirm hinzufügen. Lade vorher unter *Musik* die Songtexte. Neue Songtexte und Übersetzungen brauchen weiterhin Internet.
 
 ### Lokal
 ```bash
@@ -56,7 +61,7 @@ Deine MP3s bleiben auf deinem Gerät und werden nirgends hochgeladen.
 
 Songtexte sind urheberrechtlich geschützt und liegen deshalb **nicht** im Repo.
 Die App lädt sie auf Knopfdruck aus der freien Datenbank [LRCLIB](https://lrclib.net), meist mit Zeitstempeln, oder du fügst sie selbst ein (Text oder `.lrc`).
-Sie werden nur im Browser (localStorage) gespeichert.
+Sie werden nur im Browser (IndexedDB) gespeichert.
 
 **Remix-Tipp:** Bachata-Remixe haben oft ein anderes Intro oder Tempo als das Original.
 - Läuft der Text konstant zu früh oder zu spät: **Versatz** in der Mitlese-Ansicht (‹ ›).
@@ -87,6 +92,7 @@ In `data/lessons.js` eine Lektion anlegen (Übungstypen siehe Kommentar oben in 
 ### Weitere Inhalte
 - **Tipps:** `data/tips.js` (inkl. `DAILY_TIPS` für die Startseite)
 - **Wörterbuch:** `data/dictionary.js`, eine Zeile `englisch = deutsch` pro Wort
+- **Spanische Verben:** `data/verbs-es.js`, eine Zeile `infinitiv [stammwechsel] = deutsch`. Alle Formen berechnet die App.
 - **Abzeichen:** `data/achievements.js`
 - **Neue Sprache:** in `LANGS` (`data/songs.js`) ergänzen, dann Songs mit `lang: 'xx'` anlegen
 
@@ -96,11 +102,21 @@ In `js/exercises/types.js` eine Funktion `meinTyp(item, ctx)` schreiben, die `{ 
 ### Neue Seite
 View-Funktion in `js/views/` anlegen und in `js/main.js` mit `route('#/pfad/:param', view)` registrieren.
 
+### Neue oder gelöschte Dateien
+Danach `node tools/update_sw.js` ausführen, damit der Offline-Modus sie kennt. Bei geänderten Dateien ist nichts zu tun.
+
+### Tests
+```bash
+npm test
+```
+Braucht nur Node.js ab Version 22, keine Pakete. Die Tests laufen auch bei jedem Push und vor jedem Deploy.
+
 ## Aufbau
 
 ```
 index.html
 css/
+  fonts.css         lokale Schriften (assets/fonts/)
   tokens.css        Farben (hell/dunkel), Typo, Abstände, Bewegungs-Tokens
   base.css          Grundlagen, App-Hülle, Navigation, Mini-Player
   components.css    Buttons, Formulare, Übungen, Karteikarten, Toasts …
@@ -113,10 +129,12 @@ js/
   exercises/        Übungstypen, Runner, automatischer Generator
   ui/               App-Hülle, Widgets, Wort-Popover, Toasts, Effekte
   views/            eine Datei pro Seite
+sw.js               Offline-Modus (Service Worker)
+tests/              automatische Tests (Node)
 music/              (optional, lokal, wird nicht hochgeladen)
 ```
 
-**Speicherung:** Fortschritt, Karten und Songtexte liegen im `localStorage` des Browsers.
+**Speicherung:** Fortschritt und Karten liegen im `localStorage` des Browsers, Songtexte und Übersetzungen in IndexedDB (mehr Platz).
 Unter **Profil → Sicherung** kannst du alles als JSON exportieren und auf einem anderen Gerät importieren.
 
 **Animationen** folgen festen Regeln: nur `transform`/`opacity`, Dauern 100/150/200/300 ms, ease-out beim Erscheinen, kein Bounce, keine Dauerschleifen (außer dem Equalizer während der Wiedergabe).

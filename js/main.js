@@ -10,6 +10,9 @@ import { applyTheme } from './core/theme.js';
 import { restoreFolder, probeAllLocal } from './core/library.js';
 import { checkAchievements } from './core/gamify.js';
 import { getLyrics, ensureLyrics } from './core/lyrics.js';
+import { initStore } from './core/store.js';
+import { on } from './core/events.js';
+import { toast } from './ui/toast.js';
 import { SONG_BY_ID } from '../data/songs.js';
 
 import { homeView } from './views/home.js';
@@ -50,8 +53,22 @@ route('#/library', libraryView);
 route('#/profile', profileView);
 
 applyTheme();
+await initStore(); // Songtexte und Übersetzungen einlesen, bevor die erste Seite sie braucht
+
+let warned = 0;
+on('storage:error', () => {
+  if (Date.now() - warned < 60000) return; // nicht bei jeder Änderung erneut melden
+  warned = Date.now();
+  toast('Speichern hat nicht geklappt, der Browser-Speicher ist voll oder gesperrt. Lade im Profil eine Sicherung herunter.', { kind: 'err', ms: 8000, action: { label: 'Zum Profil', onClick: () => (location.hash = '#/profile') } });
+});
+
 const outlet = mountShell(document.getElementById('app'));
 startRouter(outlet);
 checkAchievements();
 
 restoreFolder().catch(() => {}).finally(() => probeAllLocal().catch(() => {}));
+
+// Offline-Modus: sw.js hält eine Kopie der App bereit (nur über https oder localhost möglich)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Offline-Modus nicht verfügbar', err));
+}

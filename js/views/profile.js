@@ -82,6 +82,7 @@ export function profileView(ctx) {
       ),
       toggle('reverseCards', 'Auch Rückrichtung abfragen', 'Neue Karten zusätzlich Deutsch → Songsprache (aktives Erinnern).'),
       toggle('autoSpeak', 'Karten automatisch vorlesen', 'Aussprache von Anfang an (Gabriel Wyner).'),
+      toggle('songClips', 'Songausschnitt auf Karten', 'Spielt die Originalzeile, wenn Audio und Zeitstempel da sind. Sonst liest die Computerstimme.'),
       toggle('sounds', 'Soundeffekte', 'Kurze Töne bei richtig/falsch.'),
     );
   }
@@ -91,7 +92,7 @@ export function profileView(ctx) {
       const f = e.target.files[0];
       if (!f) return;
       try {
-        const r = importAll(await f.text());
+        const r = await importAll(await f.text());
         toast(r.kind === 'lyrics'
           ? `${r.added} Songtexte eingespielt${r.skipped ? `, ${r.skipped} vorhandene behalten` : ''}. Dein Fortschritt bleibt erhalten.`
           : 'Sicherung geladen. Die App startet neu.', { kind: 'ok', ms: 5000 });
@@ -106,10 +107,10 @@ export function profileView(ctx) {
       h('div.btn-row',
         btn('Sicherung herunterladen', { ic: 'download', onClick: () => download(`bachatalingo-${new Date().toISOString().slice(0, 10)}.json`, exportAll(), 'application/json') }),
         btn('Sicherung laden', { ic: 'upload', kind: 'ghost', onClick: () => file.click() }),
-        btn('Alles zurücksetzen', { ic: 'trash', kind: 'danger-ghost', onClick: () => {
+        btn('Alles zurücksetzen', { ic: 'trash', kind: 'danger-ghost', onClick: async () => {
           const word = prompt('Das löscht Fortschritt, Karten und Songtexte. Tippe LÖSCHEN zum Bestätigen.');
           if (word?.trim().toUpperCase() !== 'LÖSCHEN') return;
-          resetAll();
+          await resetAll();
           location.reload();
         } }),
         file,

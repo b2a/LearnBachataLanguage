@@ -482,3 +482,14 @@ details.unit[open] .unit-progress > .icon { transform: rotate(180deg); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 .stat-batch { color: var(--accent-text); }
+
+/* ---------- Verständlichkeit ---------- */
+
+.easy { margin-bottom: var(--s6); }
+.easy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); }
+.known { color: var(--ok-text); white-space: nowrap; }
+
+/* Sehr schmale Handys: Tabelle in sich scrollen statt die ganze Seite */
+@media (max-width: 374px) {
+  .cheat { display: block; overflow-x: auto; }
+}

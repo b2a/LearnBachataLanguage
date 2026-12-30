@@ -120,7 +120,7 @@ h1:focus { outline: none; }
 .stat-chip {
   display: inline-flex; align-items: center; gap: 6px;
   height: 36px; padding: 0 var(--s3); border-radius: var(--r-full);
-  color: var(--text-2); font-weight: 700; font-size: var(--fs-14);
+  color: var(--text-2); font-weight: 700; font-size: var(--fs-14); white-space: nowrap;
 }
 .stat-chip:hover { background: var(--surface-2); text-decoration: none; }
 .stat-streak.is-lit { color: var(--accent-text); }
@@ -229,4 +229,11 @@ body.has-mini .outlet { padding-bottom: var(--mini-h); }
   .stat-chip { padding: 0 var(--s2); }
   .mini-time { display: none; }
   .mini-inner { padding: 0 var(--s3); gap: var(--s1); }
+}
+
+/* Schmale Handys: nur das Logo zeigen, damit alle Werte in die Leiste passen */
+@media (max-width: 480px) {
+  .topbar .brand-name { display: none; }
+  .topbar-stats { gap: var(--s1); }
+  .stat-batch:not([hidden]) ~ .stat-lang { display: none; }
 }

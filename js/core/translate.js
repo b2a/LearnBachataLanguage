@@ -2,29 +2,24 @@
  * Maschinelle Übersetzung über die kostenlose MyMemory-API (mit lokalem Cache).
  * Freies Kontingent: ca. 5000 Zeichen pro Tag. Darum wird alles gecacht.
  */
-const CACHE_KEY = 'bachatalingo.tcache';
-let cache = {};
-try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch { cache = {}; }
-
-function persist() {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* voll – egal */ }
-}
+import { TRANSLATIONS, storeGet, storeSet } from './store.js';
 
 export async function translate(text, from = 'en', to = 'de') {
   const clean = text.trim();
   if (!clean) return '';
-  const key = `${from}|${to}|${clean.toLowerCase()}`;
-  if (cache[key]) return cache[key];
+  const key = `${TRANSLATIONS}${from}|${to}|${clean.toLowerCase()}`;
+  const hit = storeGet(key);
+  if (hit) return hit;
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${from}|${to}`;
-  const res = await fetch(url);
+  let res;
+  try { res = await fetch(url); } catch { throw new Error('Keine Verbindung zum Übersetzer. Bist du offline?'); }
   if (!res.ok) throw new Error(`Übersetzung nicht erreichbar (${res.status})`);
   const data = await res.json();
   if (data.quotaFinished) throw new Error('Das Tageskontingent des Übersetzers ist aufgebraucht. Morgen geht es weiter.');
   let out = data.responseData?.translatedText || '';
   if (/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(out)) throw new Error('Übersetzer meldet ein Limit. Bitte später erneut versuchen.');
   out = decodeEntities(out);
-  cache[key] = out;
-  persist();
+  if (out) storeSet(key, out);
   return out;
 }
 

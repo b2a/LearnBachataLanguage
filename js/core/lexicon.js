@@ -3,6 +3,7 @@ import { DICT, IRREGULAR, dictFor } from '../../data/dictionary.js';
 import { SONGS } from '../../data/songs.js';
 import { normWord } from './text.js';
 import { translate } from './translate.js';
+import { verbForm } from './spanish.js';
 
 /** Grundform raten (sehr einfache Regeln, gut genug für Songtexte). */
 export function lemma(word) {
@@ -28,6 +29,25 @@ export function lemma(word) {
   return tries.find((t) => DICT[t]) || x;
 }
 
+/** Mögliche Einzahl-Formen: luces → luz, canciones → cancion/canción, besos → beso */
+function singular(w) {
+  if (!/s$/.test(w) || w.length < 4) return [];
+  return [w.replace(/ces$/, 'z'), w.replace(/ones$/, 'ón'), w.replace(/es$/, ''), w.slice(0, -1)].filter((t) => t !== w);
+}
+
+/** Grundform in jeder Lernsprache: so zählt „quieres“ als bekannt, wenn du „querer“ kennst. */
+const baseCache = new Map();
+export function baseForm(word, lang) {
+  const key = `${lang}|${normWord(word)}`;
+  if (!baseCache.has(key)) {
+    const r = lookupOffline(word, lang);
+    let base = r.verb?.inf || r.lemma;
+    if (lang === 'es' && !r.verb) base = singular(base).find((t) => dictFor(lang)[t]) || base; // besos → beso
+    baseCache.set(key, base);
+  }
+  return baseCache.get(key);
+}
+
 function songVocab(word, lang) {
   const w = normWord(word);
   for (const s of SONGS) {
@@ -38,6 +58,14 @@ function songVocab(word, lang) {
     }
   }
   return null;
+}
+
+/**
+ * Ist der Wörterbucheintrag selbst eine Verbform? „quiero = ich will“ ja, „vino = Wein“ und
+ * „casa = Haus“ nein (auch wenn venir/casar dieselbe Form haben).
+ */
+function sameVerb(de, vf) {
+  return /\b(ich|du|er|sie|wir) |^(ist|berührt|bleib|gib|sag|geh|komm|sieh|verzeih|töte)\b|\(dass\)/.test(de) && !/^Grundform$/.test(vf.info);
 }
 
 /** Sofortige Offline-Antwort oder null. */
@@ -51,10 +79,14 @@ export function lookupOffline(word, lang = 'en') {
     if (sv) return { lemma: l, de: sv };
     return { lemma: l, de: null };
   }
-  // Spanisch & Co.: Wörterbuch der Sprache, dann einfache Plural-Regeln
+  // Spanisch & Co.: Wörterbuch der Sprache, dann Verbformen, dann einfache Plural-Regeln
   const d = dictFor(lang);
   const plain = w.replace(/'+$/, '');
-  for (const t of [plain, plain.replace(/es$/, ''), plain.replace(/s$/, '')]) {
+  const vf = lang === 'es' ? verbForm(plain) : null;
+  // Handgeschriebene Bedeutung („ich will“) gewinnt, die Grundform kommt als Zusatz dazu
+  if (d[plain]) return { lemma: plain, de: d[plain], verb: vf && vf.inf !== plain && sameVerb(d[plain], vf) ? vf : null };
+  if (vf) return { lemma: vf.inf, de: vf.de, verb: vf };
+  for (const t of singular(plain)) {
     if (d[t]) return { lemma: t, de: d[t] };
   }
   return { lemma: plain, de: songVocab(plain, lang) };
