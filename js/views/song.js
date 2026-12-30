@@ -106,6 +106,7 @@ export function songView(ctx) {
         song.remix ? h('p.muted', song.remix) : null,
         h('div.song-hero-actions',
           btn(nxt ? (pct ? 'Weiterlernen' : 'Loslegen') : 'Nochmal mitlesen', { kind: 'primary', ic: 'play', href: `#/song/${song.id}/${nxt || 'read'}` }),
+          btn('Hörmodus', { ic: 'headphones', href: `#/go/${song.id}`, title: 'Zeile für Zeile anhören, ohne Tippen' }),
           h('div.song-ring', ring(pct, { size: 48, stroke: 5 }), h('span.muted', `${Math.round(pct * 5)}/5 Stationen`)),
         ),
       ),

@@ -14,7 +14,7 @@ import { toast } from './toast.js';
 import { confetti, floatText } from './fx.js';
 
 const NAV = [
-  { href: '#/', label: 'Lernreise', ic: 'map', match: (p) => p === '/' || p.startsWith('/song') || p.startsWith('/lesson') },
+  { href: '#/', label: 'Lernreise', ic: 'map', match: (p) => p === '/' || p.startsWith('/song') || p.startsWith('/go') || p.startsWith('/lesson') },
   { href: '#/review', label: 'Wiederholen', ic: 'repeat', badge: true, match: (p) => p.startsWith('/review') },
   { href: '#/words', label: 'Wörter', ic: 'cards', match: (p) => p.startsWith('/words') },
   { href: '#/tips', label: 'Tipps', ic: 'bulb', match: (p) => p.startsWith('/tips') },

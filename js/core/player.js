@@ -19,7 +19,8 @@ let songId = null;
 let raf = 0;
 let segment = null; // { start, end, loop, resolve }
 
-function tick() {
+/** Abschnitt zu Ende? Läuft pro Bild, per timeupdate und per Timer, denn bei gesperrtem Bildschirm gibt es keine Bilder. */
+function checkSegment() {
   const t = audio.currentTime;
   if (segment && t >= segment.end) {
     if (segment.loop) {
@@ -31,12 +32,30 @@ function tick() {
       s.resolve?.();
     }
   }
+}
+
+let endTimer = 0;
+function armSegmentEnd() {
+  clearTimeout(endTimer);
+  if (!segment || audio.paused) return;
+  const ms = ((segment.end - audio.currentTime) / (audio.playbackRate || 1)) * 1000;
+  endTimer = setTimeout(() => { checkSegment(); armSegmentEnd(); }, Math.max(20, ms));
+}
+
+function tick() {
+  checkSegment();
   emit('player:tick', { t: audio.currentTime, duration: audio.duration || 0 });
   if (!audio.paused) raf = requestAnimationFrame(tick);
 }
 
 audio.addEventListener('play', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); emit('player:state', { playing: true }); });
 audio.addEventListener('pause', () => { cancelAnimationFrame(raf); emit('player:state', { playing: false }); emit('player:tick', { t: audio.currentTime, duration: audio.duration || 0 }); });
+audio.addEventListener('timeupdate', checkSegment);
+for (const ev of ['playing', 'seeked', 'ratechange']) audio.addEventListener(ev, armSegmentEnd);
+audio.addEventListener('ended', () => {
+  const s = segment; // Zeile reicht bis zum Dateiende
+  if (s && !s.loop) { segment = null; s.resolve?.(); }
+});
 audio.addEventListener('ended', () => emit('player:state', { playing: false, ended: true }));
 audio.addEventListener('loadedmetadata', () => emit('player:tick', { t: audio.currentTime, duration: audio.duration || 0 }));
 audio.addEventListener('seeked', () => emit('player:tick', { t: audio.currentTime, duration: audio.duration || 0 }));

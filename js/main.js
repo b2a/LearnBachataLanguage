@@ -11,6 +11,7 @@ import { restoreFolder, probeAllLocal } from './core/library.js';
 import { checkAchievements } from './core/gamify.js';
 import { getLyrics, ensureLyrics } from './core/lyrics.js';
 import { initStore } from './core/store.js';
+import { initMediaSession } from './core/mediasession.js';
 import { protectStorage } from './core/backup.js';
 import { on } from './core/events.js';
 import { toast } from './ui/toast.js';
@@ -23,6 +24,7 @@ import { titleView } from './views/title.js';
 import { readView } from './views/read.js';
 import { practiceView } from './views/practice.js';
 import { shadowView } from './views/shadow.js';
+import { onTheGoView } from './views/onthego.js';
 import { editView } from './views/edit.js';
 import { lessonView } from './views/lesson.js';
 import { reviewView } from './views/review.js';
@@ -46,6 +48,8 @@ route('#/song/:id/read', withLyrics(readView));
 route('#/song/:id/practice', withLyrics(practiceView));
 route('#/song/:id/shadow', withLyrics(shadowView));
 route('#/song/:id/edit', editView);
+route('#/go', onTheGoView);
+route('#/go/:id', onTheGoView);
 route('#/lesson/:id', lessonView);
 route('#/review', reviewView);
 route('#/words', wordsView);
@@ -54,6 +58,7 @@ route('#/library', libraryView);
 route('#/profile', profileView);
 
 applyTheme();
+initMediaSession();
 await initStore(); // Songtexte und Übersetzungen einlesen, bevor die erste Seite sie braucht
 
 let warned = 0;

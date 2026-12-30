@@ -1,4 +1,5 @@
 import { CATALOG } from './catalog.js';
+import { TITLES_ES } from './titles-es.js';
 
 /**
  * Song-Katalog
@@ -856,6 +857,8 @@ export function setSongLang(id, lang) {
 }
 
 registerSongs(CATALOG);
+// Titel-Lektionen anhängen. auto: false = der Song hat ein handgeschriebenes Wortfeld
+for (const [id, extra] of Object.entries(TITLES_ES)) if (SONG_BY_ID[id]) Object.assign(SONG_BY_ID[id], extra, { auto: false });
 registerSongs(userSongs());
 try {
   for (const [id, lang] of Object.entries(JSON.parse(localStorage.getItem('bachatalingo.langOverride') || '{}'))) {

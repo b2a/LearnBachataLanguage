@@ -76,7 +76,38 @@ export const UNITS = [
     stops: [
       { lesson: 'bachata-espanol' },
       { song: 'no-te-vayas' },
+      { song: 'corazon-sin-cara' },
       { lesson: 'es-imperativ' },
+      { song: 'llevame-contigo' },
+      { song: 'darte-un-beso' },
+      { lesson: 'es-ser-estar' },
+      { song: 'mi-corazoncito' },
+    ],
+  },
+  {
+    id: 'es2',
+    lang: 'es',
+    title: 'Recuerdos',
+    goal: 'Abschied und Sehnsucht: So erzählt Bachata von dem, was war.',
+    hue: 225,
+    stops: [
+      { song: 'te-extrano' },
+      { lesson: 'es-pasado' },
+      { song: 'obsesion' },
+      { song: 'te-me-vas' },
+    ],
+  },
+  {
+    id: 'es3',
+    lang: 'es',
+    title: 'Promesas',
+    goal: 'Versprechen und Verführung: Zukunft, Wünsche und gewagte Angebote.',
+    hue: 290,
+    stops: [
+      { song: 'cuando-me-enamoro' },
+      { lesson: 'es-futuro' },
+      { song: 'te-robare' },
+      { song: 'propuesta-indecente' },
     ],
   },
   {

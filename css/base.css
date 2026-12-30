@@ -152,7 +152,8 @@ h1:focus { outline: none; }
 body.is-focus-mode .sidebar,
 body.is-focus-mode .topbar,
 body.is-focus-mode .tabbar,
-body.is-focus-mode .mini { display: none !important; }
+body.is-focus-mode .mini,
+body.is-onthego .mini { display: none !important; }
 body.is-focus-mode .main-col { margin-left: 0; }
 
 /* ---------- Mini-Player ---------- */

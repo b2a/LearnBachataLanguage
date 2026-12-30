@@ -1,5 +1,6 @@
 /** Grammatik-/Hör-Lektion: Erklärung + Spickzettel, danach Übungen. */
-import { h, clear, fill } from '../core/dom.js';
+import { h, fill } from '../core/dom.js';
+import { shuffleOptions } from '../exercises/generate.js';
 import { icon } from '../core/icons.js';
 import { LESSON_BY_ID } from '../../data/lessons.js';
 import { speak } from '../core/speech.js';
@@ -42,7 +43,7 @@ export function lessonView(ctx) {
     let fresh = false;
     const r = runSession({
       title: lesson.title,
-      items: lesson.exercises.map((e) => ({ lang, ...e })),
+      items: lesson.exercises.map((e) => shuffleOptions({ lang, ...e })),
       backHref: `#/lesson/${lesson.id}`,
       finishLabel: 'Weiter auf der Reise',
       onComplete: (res) => { fresh = completeLesson(lesson.id, res.accuracy); },

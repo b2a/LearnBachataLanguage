@@ -37,6 +37,13 @@ function mcItem(prompt, correct, wrong, extra = {}) {
   return { type: 'mc', prompt, options, answer: options.indexOf(correct), ...extra };
 }
 
+/** Antworten mischen: In data/lessons.js steht die richtige meist an erster Stelle. */
+export function shuffleOptions(item) {
+  if (!item.options) return item;
+  const options = shuffle(item.options);
+  return { ...item, options, answer: options.indexOf(item.options[item.answer]) };
+}
+
 /** Brauchbare Songzeilen (keine reinen „oh-oh“-Zeilen, keine Duplikate). */
 export function usableLines(lyr) {
   if (!lyr) return [];

@@ -16,6 +16,7 @@ import { getSource, libraryStatus } from '../core/library.js';
 import { cover, ring, bar } from '../ui/widgets.js';
 import { newSeenToday } from '../ui/shell.js';
 import { backupDue, downloadBackup, snoozeBackup } from '../core/backup.js';
+import { goSongs } from './onthego.js';
 import { comprehension, byComprehension, pctLabel } from '../core/comprehension.js';
 
 export function homeView() {
@@ -49,6 +50,11 @@ export function homeView() {
           h('div', h('strong', due ? `${due} Karte${due === 1 ? '' : 'n'} fällig` : 'Keine Karten fällig'), h('p.muted', due ? 'Ein paar Minuten reichen.' : 'Sammle Wörter beim Mitlesen.')),
           icon('chevronRight', 18),
         ),
+        goSongs().length ? h('a.tile.tile-go', { href: '#/go' },
+          h('div.tile-icon', icon('headphones', 22)),
+          h('div', h('strong', 'Hörmodus für unterwegs'), h('p.muted', 'Zeile, Pause, Deutsch, Zeile. Ganz ohne Tippen.')),
+          icon('chevronRight', 18),
+        ) : null,
         backupDue() ? backupTile() : null,
         h('div.tile.tile-tip',
           h('div.tile-icon', icon('bulb', 22)),

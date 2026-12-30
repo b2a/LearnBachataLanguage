@@ -489,10 +489,12 @@ details.unit[open] .unit-progress > .icon { transform: rotate(180deg); }
 .easy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); }
 .known { color: var(--ok-text); white-space: nowrap; }
 
-/* Sehr schmale Handys: Tabelle in sich scrollen statt die ganze Seite */
-@media (max-width: 374px) {
+/* Handys: lange Wörter trennen, notfalls die Tabelle in sich scrollen statt die ganze Seite */
+@media (max-width: 480px) {
   .cheat { display: block; overflow-x: auto; }
+  .cheat td:nth-child(2), .cheat td:nth-child(3) { hyphens: auto; }
 }
 
-.tile-backup .tile-icon { background: var(--accent-soft); color: var(--accent-text); }
+.tile-go .tile-icon, .tile-backup .tile-icon { background: var(--accent-soft); color: var(--accent-text); }
 .tile-backup .btn-row { margin-top: var(--s3); }
+.go-options { margin-top: var(--s4); }

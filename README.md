@@ -25,7 +25,8 @@ Jeder Song ist eine Station mit fünf Schritten, inspiriert von Polyglotten-Meth
 
 Dazu kommen:
 
-- **Lektionen** zwischen den Songs: Song-Englisch (gonna, wanna, 'cause, -in'), Verschleifungen (gotcha, wanchu), Song-Grammatik (ain't, doppelte Verneinung) und Bachata-Spanisch.
+- **Hörmodus** für unterwegs: Zeile, Denkpause, Deutsch, Zeile, dann der nächste Song. Steuerbar über Sperrbildschirm und Kopfhörer. Ohne Musikdatei liest die Computerstimme.
+- **Lektionen** zwischen den Songs: Song-Englisch (gonna, wanna, 'cause, -in'), Verschleifungen (gotcha, wanchu), Song-Grammatik (ain't, doppelte Verneinung) und Bachata-Spanisch. Für Spanisch dazu ser/estar, Vergangenheit, Zukunft, Befehle, Pronomen und Subjuntivo.
 - **Wiederholen** wie Anki: Spaced Repetition (SM-2), Bewertung mit Nochmal/Schwer/Gut/Einfach, Eselsbrücken-Feld, optional Rückrichtung.
 - **Fehler werden zu Karten**: Am Ende einer Übung bietet die App gefehlte Wörter als Karten an. Gibt es die Karte schon, ist sie sofort wieder fällig.
 - **Songausschnitt auf Karten**: Sind Audio und Zeitstempel da, hörst du beim Wiederholen die Originalzeile statt der Computerstimme.
@@ -87,8 +88,11 @@ Alles Inhaltliche liegt als Daten in `data/`. Für neue Inhalte musst du keinen 
 2. In `data/units.js` die ID in eine Unit eintragen: `{ song: 'meine-id' }`.
 3. Fertig. Übungen, Quiz und Karten werden automatisch erzeugt.
 
+### Titel-Lektion für einen Katalog-Song
+In `data/titles-es.js` unter der Song-ID eintragen (für andere Sprachen genauso eine eigene Datei anlegen und in `data/songs.js` anhängen). `data/catalog.js` wird erzeugt und bleibt unberührt.
+
 ### Neue Lektion
-In `data/lessons.js` eine Lektion anlegen (Übungstypen siehe Kommentar oben in der Datei) und in `data/units.js` mit `{ lesson: 'id' }` einbinden.
+In `data/lessons.js` eine Lektion anlegen (Übungstypen siehe Kommentar oben in der Datei) und in `data/units.js` mit `{ lesson: 'id' }` einbinden. Die Antwortoptionen mischt die App selbst.
 
 ### Weitere Inhalte
 - **Tipps:** `data/tips.js` (inkl. `DAILY_TIPS` für die Startseite)
@@ -142,4 +146,4 @@ Die App bittet den Browser um dauerhaften Speicher und erinnert auf der Startsei
 **Animationen** folgen festen Regeln: nur `transform`/`opacity`, Dauern 100/150/200/300 ms, ease-out beim Erscheinen, kein Bounce, keine Dauerschleifen (außer dem Equalizer während der Wiedergabe).
 Bei „Bewegung reduzieren“ gibt es nur kurze Überblendungen; Konfetti und 3D-Kartendrehen entfallen.
 
-**Tastatur:** Übungen mit 1–4 und Enter, Karteikarten mit Leertaste und 1–4, Mitlesen mit Leertaste, Pfeiltasten und L (Schleife), Tap-Sync mit Leertaste und Rücktaste.
+**Tastatur:** Übungen mit 1–4 und Enter, Karteikarten mit Leertaste und 1–4, Mitlesen mit Leertaste, Pfeiltasten und L (Schleife), Tap-Sync mit Leertaste und Rücktaste, Hörmodus mit Leertaste und ← →.
