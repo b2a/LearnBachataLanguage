@@ -11,7 +11,7 @@ import { usableLines } from '../exercises/generate.js';
 import { speak, stopSpeaking } from '../core/speech.js';
 import { translate } from '../core/translate.js';
 import { addXP } from '../core/gamify.js';
-import { planLine, thinkMs, PAUSE_AUTO, createSession, atMost, silentWav } from '../core/onthego.js';
+import { planLine, thinkMs, singingPace, trimSpan, PAUSE_AUTO, createSession, atMost, silentWav } from '../core/onthego.js';
 import { takeControls } from '../core/mediasession.js';
 import { backLink, bar, btn, empty, iconBtn } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
@@ -39,6 +39,7 @@ export async function onTheGoView(ctx) {
   let lyr;
   let lines = [];
   let hasAudio = false;
+  let pace = null; // Gesangstempo des Songs, zum Kürzen von Instrumentalstellen
   let session = null;
   let left = false;
   let noTranslator = false; // nach einem Fehler nicht bei jeder Zeile erneut anfragen
@@ -80,7 +81,8 @@ export async function onTheGoView(ctx) {
   /* ---------- Ausgabe ---------- */
   async function sayLine(l, alive) {
     lineEl.classList.add('is-playing');
-    const span = hasAudio ? lineSpan(lyr, l.i, player.duration || Infinity) : null;
+    const full = hasAudio ? lineSpan(lyr, l.i, player.duration || Infinity) : null;
+    const span = opts().trim ? trimSpan(full, l.text, pace) : full;
     if (span && player.songId === song.id && span.end > span.start) {
       player.audio.playbackRate = opts().rate;
       await atMost(player.playSegment(span.start, span.end), ((span.end - span.start) / opts().rate) * 1000 + 3000);
@@ -134,6 +136,7 @@ export async function onTheGoView(ctx) {
     song = next;
     lyr = getLyrics(song.id);
     lines = usableLines(lyr);
+    pace = singingPace(lines.map((l) => ({ text: l.text, span: lineSpan(lyr, l.i) })));
     session = createSession({ count: lines.length, runLine, silence, onChange: render, onEnd: finished });
     setOpt('last', song.id);
     card.style.setProperty('--h', song.hue);
@@ -230,6 +233,7 @@ export async function onTheGoView(ctx) {
       select('pause', 'Pause vor der Übersetzung', [[0, 'Keine Pause'], [0.5, 'Pause 0,5 s'], [1, 'Pause 1 s'], [2, 'Pause 2 s'], [3, 'Pause 3 s'], [5, 'Pause 5 s'], [PAUSE_AUTO, 'Pause je nach Zeile']]),
       select('repeat', 'Wiederholungen', [[1, '1× wiederholen'], [2, '2× wiederholen'], [3, '3× wiederholen']]),
       check('speakDe', 'Deutsch vorlesen'),
+      check('trim', 'Instrumentalstellen kürzen'),
       check('nextSong', 'Danach nächster Song'),
       navigator.wakeLock ? check('awake', 'Bildschirm anlassen', (v) => { if (v && session.playing) keepAwake(); else if (!v) { lock?.release(); lock = null; } }) : null,
     ),

@@ -1,7 +1,7 @@
 import './helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planLine, thinkMs, PAUSE_AUTO, createSession, atMost, silentWav } from '../js/core/onthego.js';
+import { planLine, thinkMs, PAUSE_AUTO, singingPace, trimSpan, createSession, atMost, silentWav } from '../js/core/onthego.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -56,4 +56,17 @@ test('Stille ist eine gültige WAV-Datei', () => {
   const v = new DataView(silentWav(1));
   assert.equal(v.byteLength, 8044);
   assert.equal(v.getUint32(40, true), 8000);
+});
+
+test('Instrumentalstellen: nur auffällig lange Zeilen werden gekürzt', () => {
+  const text = 'quiero bailar contigo'; // 19 Buchstaben
+  const item = (len) => ({ text, span: { start: 10, end: 10 + len } });
+  const pace = singingPace([item(3), item(3.2), item(2.8), item(8), item(8)]);
+  assert.equal(trimSpan(item(3.2).span, text, pace).end, 13.2);
+  const end = trimSpan(item(8).span, text, pace).end;
+  assert.ok(end > 14 && end < 16, String(end));
+  // langsamer Song: sechs Sekunden pro Zeile sind dort normal
+  assert.equal(trimSpan(item(6).span, text, singingPace([item(6), item(6), item(6.5)])).end, 16);
+  assert.equal(trimSpan(null, text, pace), null);
+  assert.equal(singingPace([{ text, span: null }]), null);
 });

@@ -12,6 +12,24 @@ export function thinkMs(text, pause = 1) {
   return Math.max(1500, Math.min(5000, words(text).length * 450));
 }
 
+const letters = (text) => words(text).join('').length;
+
+/** Übliches Gesangstempo eines Songs in Sekunden pro Buchstabe (Median, damit einzelne lange Pausen nicht zählen). */
+export function singingPace(items) {
+  const all = items.filter((x) => x.span && letters(x.text)).map((x) => (x.span.end - x.span.start) / letters(x.text)).sort((a, b) => a - b);
+  return all.length ? all[Math.floor((all.length - 1) / 2)] : null;
+}
+
+/**
+ * Instrumentalstelle am Zeilenende abschneiden. Zeitstempel kennen nur den Zeilenanfang, das Ende des
+ * Gesangs ist also geschätzt: Zeilenlänge mal übliches Tempo, mit Reserve für gehaltene Töne.
+ */
+export function trimSpan(span, text, pace) {
+  if (!span || !pace) return span;
+  const sung = Math.max(2, letters(text) * pace * 1.4 + 0.8);
+  return { start: span.start, end: Math.min(span.end, span.start + sung) };
+}
+
 /** Schritte einer Zeile: [{ kind: 'line' | 'think' | 'pause' | 'de', ms? }]. Die Länge von 'think' liefert thinkMs(). */
 export function planLine({ speakDe = true, repeat = 1 } = {}) {
   const steps = [{ kind: 'line' }, { kind: 'think' }];

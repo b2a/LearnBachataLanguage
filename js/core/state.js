@@ -35,7 +35,7 @@ const DEFAULTS = () => ({
     rate: 1,
     autoTranslate: true,
     newPerDay: 15,
-    onTheGo: { rate: 0.9, repeat: 1, pause: 1, speakDe: true, nextSong: true, awake: false, last: '' }, // Hörmodus
+    onTheGo: { rate: 0.9, repeat: 1, pause: 1, trim: true, speakDe: true, nextSong: true, awake: false, last: '' }, // Hörmodus
   },
 });
 

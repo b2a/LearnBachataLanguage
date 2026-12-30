@@ -25,7 +25,7 @@ Jeder Song ist eine Station mit fünf Schritten, inspiriert von Polyglotten-Meth
 
 Dazu kommen:
 
-- **Hörmodus** für unterwegs: Zeile, Denkpause, Deutsch, Zeile, dann der nächste Song. Die Länge der Pause ist einstellbar. Steuerbar über Sperrbildschirm und Kopfhörer. Ohne Musikdatei liest die Computerstimme.
+- **Hörmodus** für unterwegs: Zeile, Denkpause, Deutsch, Zeile, dann der nächste Song. Die Länge der Pause ist einstellbar, lange Instrumentalstellen werden auf Wunsch gekürzt. Steuerbar über Sperrbildschirm und Kopfhörer. Ohne Musikdatei liest die Computerstimme.
 - **Auffrischen**: Fertige Songs kommen nach rund 1, 4 und 12 Wochen noch einmal zum Blindhören. Die App vergleicht, welche Wörter du jetzt mehr erkennst.
 - **Lektionen** zwischen den Songs: Song-Englisch (gonna, wanna, 'cause, -in'), Verschleifungen (gotcha, wanchu), Song-Grammatik (ain't, doppelte Verneinung) und Bachata-Spanisch. Für Spanisch dazu ser/estar, Vergangenheit, Zukunft, Befehle, Pronomen und Subjuntivo.
 - **Wiederholen** wie Anki: Spaced Repetition (SM-2), Bewertung mit Nochmal/Schwer/Gut/Einfach, Eselsbrücken-Feld, optional Rückrichtung.
